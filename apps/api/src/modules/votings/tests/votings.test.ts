@@ -65,6 +65,8 @@ describe("abertura", () => {
 
         const past = new Date(Date.now() - HOUR).toISOString();
         expect((await s.headAgent.post(`/api/requests/${s.req.id}/votings`).send({ deadline: past })).status).toBe(422);
+        const tooFar = new Date(Date.now() + 91 * 24 * HOUR).toISOString();
+        expect((await s.headAgent.post(`/api/requests/${s.req.id}/votings`).send({ deadline: tooFar })).status).toBe(422);
         expect((await s.headAgent.post("/api/requests/9999/votings").send({ deadline: inOneHour() })).status).toBe(404);
 
         await openVoting(s);
@@ -197,7 +199,7 @@ describe("desempate", () => {
 });
 
 describe("visibilidade", () => {
-    it("convocado vê votos nominais; solicitante só o resultado; professor sem vínculo recebe 403", async () => {
+    it("convocado vê votos nominais; solicitante só o resultado; professor sem vínculo recebe 404", async () => {
         const s = await scenario();
         const votingId = await openVoting(s);
         await vote(s.members[0]!, votingId, "APPROVE");
@@ -211,7 +213,7 @@ describe("visibilidade", () => {
         expect(requester.body).not.toHaveProperty("members");
 
         const outsider = await createUser();
-        expect((await (await loginAs(app, outsider)).get(`/api/votings/${votingId}`)).status).toBe(403);
+        expect((await (await loginAs(app, outsider)).get(`/api/votings/${votingId}`)).status).toBe(404);
 
         const list = await (await loginAs(app, s.members[0]!)).get("/api/votings?status=OPEN");
         expect(list.body).toHaveLength(1);

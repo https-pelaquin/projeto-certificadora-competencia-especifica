@@ -15,6 +15,7 @@ import * as votingsRepository from "./votings.repository";
 type UserActor = Actor & { type: "USER" };
 
 const CLOSE_JOB: Actor = { type: "SYSTEM", job: "closeExpiredVotings" };
+const MAX_VOTING_DAYS = 90;
 
 // Mesma rota do frontend (apps/web/src/App.tsx).
 const votingLink = (id: number) => `${env.APP_URL}/deliberacoes/${id}`;
@@ -36,6 +37,10 @@ function isHead(user: AuthUser) {
 export async function openVoting(actor: UserActor, requestId: number, deadline: Date, now = new Date()) {
     if (deadline <= now) {
         throw new BusinessRuleError("O prazo da votação deve ser no futuro");
+    }
+    // Não há encerramento antecipado: um prazo distante deixaria a votação aberta indefinidamente.
+    if (deadline.getTime() - now.getTime() > MAX_VOTING_DAYS * 24 * 60 * 60_000) {
+        throw new BusinessRuleError(`O prazo da votação deve ser de no máximo ${MAX_VOTING_DAYS} dias`);
     }
 
     const votingId = await prisma.$transaction(async (tx) => {
@@ -277,7 +282,8 @@ export async function getVoting(user: AuthUser, votingId: number) {
     if (isRequester || user.permissions.has("requests:readAll")) {
         return summary;
     }
-    throw new ForbiddenError("Você não tem acesso a esta votação");
+    // 404, como em GET /requests/:id: quem não tem vínculo não deve saber que a votação existe.
+    throw new NotFoundError("Votação não encontrada");
 }
 
 export async function listVotings(user: AuthUser, status?: VotingStatus) {
