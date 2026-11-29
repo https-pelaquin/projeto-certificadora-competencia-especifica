@@ -103,6 +103,10 @@ export function OverviewPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <TableSkeleton rows={4} columns={4} />
+          ) : isError ? (
+            <div role="alert" className="p-6 text-center text-xs text-red-700">
+              Não foi possível carregar as solicitações. Tente novamente em instantes.
+            </div>
           ) : recentRequests.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500">
               Nenhuma solicitação cadastrada até o momento.
