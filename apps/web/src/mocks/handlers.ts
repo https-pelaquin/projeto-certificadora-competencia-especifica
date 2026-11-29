@@ -581,18 +581,19 @@ export const handlers = [
       return errorResponse(422, 'BUSINESS_RULE', message ? 'A mensagem pode ter no máximo 2.000 caracteres' : 'Informe o que precisa ser complementado');
     }
     const now = new Date().toISOString();
-    target.complementRequests.push({
+    const complement = {
       id: nextId(target.complementRequests),
       message,
       requestedBy: person(actor.id),
       createdAt: now,
-    });
+    };
+    target.complementRequests.push(complement);
     addTimeline(target, actor.id, 'COMPLEMENT_REQUESTED', null, null, message, now);
     if (target.status === 'AWAITING_VOTING') {
       target.status = 'AWAITING_COMPLEMENT';
       addTimeline(target, actor.id, 'REQUEST_STATUS_CHANGED', 'AWAITING_VOTING', 'AWAITING_COMPLEMENT', null, now);
     }
-    return HttpResponse.json(target, { status: 201 });
+    return HttpResponse.json({ id: complement.id, message: complement.message, createdAt: complement.createdAt, requestStatus: target.status }, { status: 201 });
   }),
 
   http.get('/api/votings', async ({ request }) => {
@@ -936,7 +937,7 @@ export const handlers = [
     target.amounts.provisioned = target.amount;
     target.status = 'PROVISIONED';
     addTimeline(target, actor.id, 'REQUEST_STATUS_CHANGED', 'AWAITING_BALANCE', 'PROVISIONED', null, now);
-    return HttpResponse.json({ id: target.id, status: target.status, description: target.description, amount: target.amount, amounts: target.amounts }, { status: 201 });
+    return HttpResponse.json(target);
   }),
 
   http.post('/api/requests/:id/payment', async ({ params, request }) => {
@@ -967,6 +968,7 @@ export const handlers = [
     target.amounts.paid = payment.paidAmount;
     target.status = 'PAID';
     addTimeline(target, actor.id, 'REQUEST_STATUS_CHANGED', 'PROVISIONED', 'PAID', null, now);
+    addTimeline(target, actor.id, 'PAYMENT_RECORDED', null, null, justification, now);
     return HttpResponse.json({ payment, balance: budget.balance }, { status: 201 });
   }),
 
