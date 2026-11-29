@@ -20,7 +20,7 @@ function formatMoney(value: string) {
 
 export function OperationalRequestsPage() {
   const navigate = useNavigate();
-  const [status, setStatus] = useState<RequestStatus>('AWAITING_BALANCE');
+  const [status, setStatus] = useState<RequestStatus>('AWAITING_VOTING');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const query = useOperationalRequests(status, page, PAGE_SIZE);
