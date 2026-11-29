@@ -135,7 +135,7 @@ export function VotingsPage() {
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                   <div className="text-xs text-slate-500">
-                    {voting.result ? <VotingResultBadge result={voting.result} /> : voting.myVote ? `Seu voto: ${VOTE_CHOICE_LABELS[voting.myVote]}` : voting.convened ? 'Seu voto está pendente' : 'Acompanhamento'}
+                    {voting.result ? <VotingResultBadge result={voting.result} /> : voting.myVote ? `Seu voto: ${VOTE_CHOICE_LABELS[voting.myVote]}` : voting.convened ? (voting.status === 'OPEN' ? 'Seu voto está pendente' : 'Você não votou') : 'Acompanhamento'}
                   </div>
                   <Button
                     variant="ghost"
