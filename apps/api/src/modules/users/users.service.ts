@@ -196,6 +196,11 @@ export async function endRole(actor: Actor, userId: number, assignmentId: number
         if (before.endsAt && endsAt > before.endsAt) {
             throw new BusinessRuleError("Só é possível antecipar o fim da vigência");
         }
+        // Encerrar a própria chefia na hora deixaria o sistema sem ninguém com users:manage.
+        // Com data futura o chefe continua no cargo e pode nomear o sucessor a partir dela.
+        if (before.role === "HEAD" && actorUserId(actor) === userId && endsAt <= now) {
+            throw new BusinessRuleError("Para encerrar a própria chefia, informe uma data futura e nomeie o sucessor a partir dela");
+        }
 
         const after = await usersRepository.updateAssignmentEnd(tx, assignmentId, endsAt);
         await audit.record(tx, actor, { action: "ROLE_ENDED", entityType: "RoleAssignment", entityId: assignmentId, before, after });
