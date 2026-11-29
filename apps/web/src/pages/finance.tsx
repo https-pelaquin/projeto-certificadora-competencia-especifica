@@ -40,7 +40,7 @@ import {
   useBudgetLedger,
   useBudgets,
 } from '@/features/finance';
-import type { BudgetBalance, LedgerEntryType } from '@/types/finance';
+import type { ApprovalLimit, BudgetBalance, LedgerEntryType } from '@/types/finance';
 
 const ledgerLabels: Record<LedgerEntryType, string> = {
   ADJUSTMENT_IN: 'Ajuste de entrada',
@@ -48,6 +48,15 @@ const ledgerLabels: Record<LedgerEntryType, string> = {
   PROVISION: 'Provisionamento',
   RELEASE: 'Liberação',
   SPEND: 'Pagamento',
+};
+
+// Limite sem início definido usa a época (1970-01-01T00:00Z) como validFrom; no fuso local ela vira 31/12/1969.
+const formatLimitStart = (validFrom: string) =>
+  new Date(validFrom).getUTCFullYear() === 1970 ? 'Desde o início' : new Date(validFrom).toLocaleDateString('pt-BR');
+
+const isCurrentLimit = (limit: ApprovalLimit) => {
+  const now = Date.now();
+  return new Date(limit.validFrom).getTime() <= now && (!limit.validUntil || new Date(limit.validUntil).getTime() > now);
 };
 
 const outgoingTypes = new Set<LedgerEntryType>(['ADJUSTMENT_OUT', 'PROVISION', 'SPEND']);
@@ -204,11 +213,11 @@ export function FinancePage() {
           <CardContent className="p-4">
             {limitsQuery.isLoading ? <div className="flex justify-center py-8"><LoaderCircle className="animate-spin text-[#164E3F]" /></div> : limitsQuery.isError ? <p className="py-8 text-center text-xs text-red-600">Falha ao carregar limites.</p> : !limitsQuery.data?.length ? <p className="py-8 text-center text-xs text-slate-500">Nenhum limite cadastrado.</p> : (
               <div className="space-y-3">
-                {limitsQuery.data.map((limit, index) => (
+                {limitsQuery.data.map((limit) => (
                   <div key={limit.id} className="rounded-xl border border-slate-200 p-3">
-                    <div className="flex items-start justify-between gap-2"><p className="font-bold tabular-nums text-slate-900">{formatMoney(limit.amount)}</p>{index === 0 && !limit.validUntil && <Badge className="bg-emerald-100 text-emerald-800">Vigente</Badge>}</div>
+                    <div className="flex items-start justify-between gap-2"><p className="font-bold tabular-nums text-slate-900">{formatMoney(limit.amount)}</p>{isCurrentLimit(limit) && <Badge className="bg-emerald-100 text-emerald-800">Vigente</Badge>}</div>
                     <p className="mt-1 text-xs text-slate-500">Período: {limit.periodMonths} {limit.periodMonths === 1 ? 'mês' : 'meses'}</p>
-                    <p className="mt-2 text-xs text-slate-500">{new Date(limit.validFrom).toLocaleDateString('pt-BR')} até {limit.validUntil ? new Date(limit.validUntil).toLocaleDateString('pt-BR') : 'vigente'}</p>
+                    <p className="mt-2 text-xs text-slate-500">{formatLimitStart(limit.validFrom)} até {limit.validUntil ? new Date(limit.validUntil).toLocaleDateString('pt-BR') : 'vigente'}</p>
                   </div>
                 ))}
               </div>
