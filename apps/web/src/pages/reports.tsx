@@ -135,17 +135,17 @@ export default function ReportsDashboard() {
 
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold text-emerald-800">Relatório financeiro — dados da API</p>
+          <p className="text-sm font-semibold text-emerald-800">Relatório financeiro anual</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
             Execução orçamentária anual
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Exercício {year} · Dados fornecidos pelo backend
+            Exercício {year}
           </p>
         </div>
-        <p className="text-sm font-semibold text-slate-500">
-          {dashboardQuery.isFetching ? 'Atualizando dados...' : 'Consulta ao orçamento anual'}
-        </p>
+        {dashboardQuery.isFetching && (
+          <p className="text-sm font-semibold text-slate-500">Atualizando dados...</p>
+        )}
       </div>
 
       {downloadError && (
@@ -257,7 +257,7 @@ export default function ReportsDashboard() {
           </div>
 
           <footer className="mt-8 border-t border-slate-200 pt-5 text-xs text-slate-500">
-            Prévia dos dados reais fornecidos pela API. O botão «Baixar PDF anual» gera o documento anual diretamente no backend, com o detalhamento de solicitações e pagamentos.
+            Prévia do relatório. O PDF anual traz o detalhamento de solicitações e pagamentos.
           </footer>
         </>
       ) : null}

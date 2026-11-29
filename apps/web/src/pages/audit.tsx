@@ -172,7 +172,7 @@ export function AuditPage() {
         ) : query.isError ? (
           <div className="px-5 py-12 text-center">
             <p className="font-semibold text-red-700">Não foi possível carregar o histórico.</p>
-            <p className="mt-1 text-sm text-slate-500">Verifique a conexão com a API e sua permissão de auditoria.</p>
+            <p className="mt-1 text-sm text-slate-500">Verifique a conexão e tente novamente.</p>
             <Button variant="outline" className="mt-4" onClick={() => void query.refetch()}>Tentar novamente</Button>
           </div>
         ) : !query.data?.items.length ? (
@@ -232,7 +232,7 @@ export function AuditPage() {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Detalhes do registro #{selected?.id}</DialogTitle>
-            <DialogDescription>Histórico registrado automaticamente pelo backend.</DialogDescription>
+            <DialogDescription>Registro feito automaticamente pelo sistema.</DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4 text-sm">

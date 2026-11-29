@@ -225,9 +225,6 @@ export default function AnalyticsDashboard() {
           <p className="mt-2 text-sm text-slate-500">Acompanhe a execução orçamentária e as solicitações</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800">
-            Dados da API
-          </span>
           <button
             type="button"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50"
@@ -304,7 +301,7 @@ export default function AnalyticsDashboard() {
         </div>
         <p className="mt-4 text-xs text-slate-500">
           Ano altera todos os indicadores. Finalidade e situação filtram apenas a tabela de solicitações;
-          os gráficos mostram os totais oficiais do ano retornados pela API.
+          os gráficos mostram os totais do ano.
         </p>
         {categoriesQuery.isError && (
           <p className="mt-2 text-xs text-amber-800" role="status">
@@ -319,7 +316,7 @@ export default function AnalyticsDashboard() {
         <section className={card} role="alert">
           <h2 className="text-xl font-bold">Não foi possível carregar o orçamento de {year}</h2>
           <p className="mt-2 text-sm text-slate-500">
-            {dashboardQuery.error instanceof Error ? dashboardQuery.error.message : 'Verifique a API e tente novamente.'}
+            {dashboardQuery.error instanceof Error ? dashboardQuery.error.message : 'Verifique a conexão e tente novamente.'}
           </p>
           <button className="mt-4 rounded-lg bg-[#164E3F] px-4 py-2 text-sm font-semibold text-white" onClick={() => void dashboardQuery.refetch()}>
             Tentar novamente
@@ -368,7 +365,7 @@ export default function AnalyticsDashboard() {
               <p className="mt-3 text-sm text-slate-500">Carregando solicitações...</p>
             ) : requestsQuery.isError ? (
               <div role="alert" className="mt-3 text-sm text-rose-700">
-                Não foi possível carregar a tabela. Verifique a conexão com a API.
+                Não foi possível carregar a tabela. Verifique a conexão.
                 <button className="ml-3 underline" onClick={() => void requestsQuery.refetch()}>Tentar novamente</button>
               </div>
             ) : requests.length === 0 ? (
@@ -426,8 +423,7 @@ export default function AnalyticsDashboard() {
         </>
       ) : null}
       <p className="pb-5 text-xs text-slate-500">
-        Os valores do orçamento são fornecidos pelo backend. Atualize os dados após
-        registrar novas solicitações, provisionamentos ou pagamentos.
+        Use «Atualizar dados» após registrar novas solicitações, provisionamentos ou pagamentos.
       </p>
     </div>
   )
