@@ -127,7 +127,12 @@ async function finish(tx: Db, actor: Actor, voting: { id: number; requestId: num
     const request = await requestsService.getForVoting(tx, voting.requestId);
     const requester = (await usersService.findById(tx, request.requesterId))!;
     const members = await votingsRepository.eligibleMembers(tx, voting.id);
-    const recipients = [{ user: requester, link: requestLink(request.id) }, ...members.map((m) => ({ user: m.user, link: votingLink(voting.id) }))];
+    // Aprovada e provisionada: o solicitante já recebe o REQUEST_PROVISIONED; um segundo "aprovada" seria duplicado.
+    const requesterNotified = request.status === "PROVISIONED";
+    const recipients = [
+        ...(requesterNotified ? [] : [{ user: requester, link: requestLink(request.id) }]),
+        ...members.map((m) => ({ user: m.user, link: votingLink(voting.id) })),
+    ];
 
     await notifications.enqueue(tx, ...recipients.map(({ user, link }) => ({
         template: "VOTING_CLOSED" as const,

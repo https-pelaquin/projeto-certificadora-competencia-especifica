@@ -120,9 +120,11 @@ describe("encerramento", () => {
         expect(voting).toMatchObject({ status: "CLOSED", result: "APPROVED", approveCount: 2, rejectCount: 1, abstainCount: 0 });
         expect((await prisma.request.findUniqueOrThrow({ where: { id: s.req.id } })).status).toBe("PROVISIONED");
         expect(await prisma.ledgerEntry.count({ where: { requestId: s.req.id, type: "PROVISION" } })).toBe(1);
-        // Solicitante + 3 convocados.
-        expect(await prisma.emailOutbox.count({ where: { template: "VOTING_CLOSED" } })).toBe(4);
-        // O solicitante também recebe o aviso de provisionamento, uma única vez.
+        // Só os 3 convocados: o solicitante é avisado pelo provisionamento, sem e-mail duplicado de aprovação.
+        const closed = await prisma.emailOutbox.findMany({ where: { template: "VOTING_CLOSED" } });
+        expect(closed).toHaveLength(3);
+        expect(closed.map((e) => e.toEmail)).not.toContain(s.requester.email);
+        // O solicitante recebe o aviso de provisionamento, uma única vez.
         const provisioned = await prisma.emailOutbox.findMany({ where: { template: "REQUEST_PROVISIONED" } });
         expect(provisioned.map((e) => e.toEmail)).toEqual([s.requester.email]);
     });
