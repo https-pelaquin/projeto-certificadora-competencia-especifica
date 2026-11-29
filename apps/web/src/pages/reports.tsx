@@ -6,12 +6,7 @@ import type { AnalyticsRequestStatus } from '@/features/analytics/dashboard-api'
 import { useBudgets } from '@/features/finance/api'
 import type { BackendErrorEnvelope } from '@/lib/api-client'
 import { toast } from '@/lib/toast'
-
-const currency = (reais: string) =>
-  new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(Number(reais))
+import { formatCurrency } from '@/lib/utils'
 
 const percent = (part: string, total: string) => {
   const totalNumber = Number(total)
@@ -185,7 +180,7 @@ export default function ReportsDashboard() {
             ].map((item) => (
               <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="text-sm font-semibold text-slate-500">{item.label}</h2>
-                <p className="mt-3 text-xl font-bold tracking-tight">{currency(item.value)}</p>
+                <p className="mt-3 text-xl font-bold tracking-tight">{formatCurrency(item.value)}</p>
                 <p className="mt-2 text-xs text-slate-500">{item.detail}</p>
               </article>
             ))}
@@ -213,7 +208,7 @@ export default function ReportsDashboard() {
                       <tr key={item.id} className="border-t border-slate-200">
                         <td className="px-6 py-4 font-semibold">{item.name}</td>
                         <td className="px-6 py-4 text-right">{item.count}</td>
-                        <td className="px-6 py-4 text-right font-semibold">{currency(item.amount)}</td>
+                        <td className="px-6 py-4 text-right font-semibold">{formatCurrency(item.amount)}</td>
                       </tr>
                     )) : (
                       <tr><td colSpan={3} className="px-6 py-4 text-slate-500">Nenhuma solicitação neste exercício.</td></tr>
@@ -236,7 +231,7 @@ export default function ReportsDashboard() {
                     <div>
                       <h3 className="font-semibold">{statusLabels[item.status] ?? item.status}</h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        {currency(item.amount)} solicitados
+                        {formatCurrency(item.amount)} solicitados
                       </p>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">

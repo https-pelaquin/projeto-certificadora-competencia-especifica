@@ -6,6 +6,7 @@ import {
   fetchDashboard,
 } from '@/features/analytics/dashboard-api'
 import type { AnalyticsRequestStatus } from '@/features/analytics/dashboard-api'
+import { formatCurrency } from '@/lib/utils'
 
 const statusLabels: Record<AnalyticsRequestStatus, string> = {
   AWAITING_VOTING: 'Aguardando votação',
@@ -21,14 +22,9 @@ const statusOptions = Object.entries(statusLabels) as Array<[
   AnalyticsRequestStatus,
   string,
 ]>
-const moneyFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
 // A conversão para number é apenas para exibição/desenho de gráficos.
 // Regras e saldos monetários são calculados exclusivamente no backend.
 const amountNumber = (value: string | number) => Number(value)
-const currency = (value: string | number) => moneyFormatter.format(amountNumber(value))
 const percent = (value: number) => `${value.toFixed(1).replace('.', ',')}%`
 const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm'
 const chartColors = ['#0f766e', '#d69b39', '#4e88c7', '#8b5ec7', '#65b2a0']
@@ -68,13 +64,13 @@ function HorizontalChart({
               <div className="mb-2 flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium">{row.label}</span>
                 <strong className="whitespace-nowrap">
-                  {row.suffix ?? (valuesAreCurrency ? currency(row.amount) : String(row.amount))}
+                  {row.suffix ?? (valuesAreCurrency ? formatCurrency(row.amount) : String(row.amount))}
                 </strong>
               </div>
               <div
                 className="h-3.5 overflow-hidden rounded-full bg-[#eaf0ef]"
                 role="img"
-                aria-label={`${row.label}: ${row.suffix ?? (valuesAreCurrency ? currency(row.amount) : row.amount)}`}
+                aria-label={`${row.label}: ${row.suffix ?? (valuesAreCurrency ? formatCurrency(row.amount) : row.amount)}`}
               >
                 <div
                   className="h-full rounded-full transition-all"
@@ -118,7 +114,7 @@ function BudgetDonut({
         <div
           className="relative mx-auto aspect-square w-48 max-w-full shrink-0"
           role="img"
-          aria-label={segments.map((segment) => `${segment.label}: ${currency(segment.amount)}`).join('; ')}
+          aria-label={segments.map((segment) => `${segment.label}: ${formatCurrency(segment.amount)}`).join('; ')}
         >
           <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="110" cy="110" r="78" fill="none" stroke="#edf2f1" strokeWidth="26" />
@@ -145,7 +141,7 @@ function BudgetDonut({
           <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
             <span className="text-[11px] text-slate-500">Orçamento total</span>
             <strong className="mt-1 whitespace-nowrap text-[16px] font-bold tracking-tight text-slate-900">
-              {currency(total)}
+              {formatCurrency(total)}
             </strong>
           </div>
         </div>
@@ -161,7 +157,7 @@ function BudgetDonut({
                   {percent(total ? (segment.amount / total) * 100 : 0)} do orçamento
                 </span>
                 <strong className="whitespace-nowrap text-sm tabular-nums text-slate-900">
-                  {currency(segment.amount)}
+                  {formatCurrency(segment.amount)}
                 </strong>
               </div>
             </li>
@@ -331,7 +327,7 @@ export default function AnalyticsDashboard() {
                   <h2 className="text-sm font-semibold text-slate-500">{metric.label}</h2>
                   <span className="size-3 rounded-full" style={{ backgroundColor: metric.color }} />
                 </div>
-                <p className="mt-3 break-words text-2xl font-bold tracking-tight">{currency(metric.value)}</p>
+                <p className="mt-3 break-words text-2xl font-bold tracking-tight">{formatCurrency(metric.value)}</p>
                 <p className="mt-2 text-xs text-slate-500">{metric.detail}</p>
               </article>
             ))}
@@ -390,7 +386,7 @@ export default function AnalyticsDashboard() {
                           <td className="p-3">{request.requester.name}</td>
                           <td className="p-3">{request.category.name}</td>
                           <td className="p-3">{statusLabels[request.status] ?? request.status}</td>
-                          <td className="p-3 text-right">{currency(request.amount)}</td>
+                          <td className="p-3 text-right">{formatCurrency(request.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
