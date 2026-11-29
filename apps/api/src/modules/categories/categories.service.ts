@@ -19,6 +19,7 @@ export function listCategories(options: { onlyActive: boolean }) {
 export async function createCategory(actor: Actor, data: { name: string }) {
     try {
         return await prisma.$transaction(async (tx) => {
+            if (await categoriesRepository.findByNameInsensitive(tx, data.name)) throw duplicate(data.name);
             const category = await categoriesRepository.create(tx, data);
             await audit.record(tx, actor, { action: "CATEGORY_CREATED", entityType: "ExpenseCategory", entityId: category.id, after: category });
             return category;
@@ -37,6 +38,7 @@ export async function updateCategory(actor: Actor, id: number, data: { name?: st
             if (!before) {
                 throw new NotFoundError("Categoria não encontrada");
             }
+            if (data.name && (await categoriesRepository.findByNameInsensitive(tx, data.name, id))) throw duplicate(data.name);
             const after = await categoriesRepository.update(tx, id, data);
             await audit.record(tx, actor, { action: "CATEGORY_UPDATED", entityType: "ExpenseCategory", entityId: id, before, after });
             return after;
