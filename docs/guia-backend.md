@@ -163,7 +163,7 @@ Padrão de cada módulo (`modules/<domínio>/`):
 Regras:
 - sessão no PostgreSQL (tabela `session`), 8 h por inatividade, id regenerado no login;
 - bcrypt com custo 12;
-- 10 tentativas falhas por IP a cada 15 min (depois, 429) e mensagem genérica de falha;
+- 10 tentativas falhas por IP a cada 15 min no login e na definição de senha (depois, 429 `TOO_MANY_REQUESTS`) e mensagem genérica de falha; "esqueci a senha" conta todas as chamadas, porque sempre responde 204;
 - tokens guardados só como SHA-256, de uso único. Definir a senha invalida os outros tokens abertos e derruba as sessões do usuário;
 - usuário e perfis vigentes são lidos do banco a cada requisição.
 
