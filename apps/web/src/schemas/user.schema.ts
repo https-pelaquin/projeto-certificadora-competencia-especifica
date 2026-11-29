@@ -32,6 +32,15 @@ function validateTenureRules(
     });
   }
 
+  // A API recusa início retroativo; YYYY-MM-DD no fuso local é comparável como texto.
+  if (data.startsAt && data.startsAt < new Date().toLocaleDateString('en-CA')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['startsAt'],
+      message: 'O início da vigência não pode ser anterior a hoje.',
+    });
+  }
+
   if (data.endsAt && data.startsAt) {
     const startMs = Date.parse(data.startsAt);
     const endMs = Date.parse(data.endsAt);

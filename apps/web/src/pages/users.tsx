@@ -67,6 +67,10 @@ import { ROLE_LABELS, type Role, type RoleAssignment, type User } from '@/types'
 
 type UserStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 
+// Datas do formulário (YYYY-MM-DD) são interpretadas no fuso local: em UTC, a vigência
+// começaria às 21h do dia anterior em Brasília.
+const todayLocal = () => new Date().toLocaleDateString('en-CA');
+
 export function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignTargetUser, setAssignTargetUser] = useState<User | null>(null);
@@ -131,7 +135,7 @@ export function UsersPage() {
     resolver: zodResolver(assignSchema),
     defaultValues: {
       role: 'PROFESSOR',
-      startsAt: new Date().toISOString().split('T')[0],
+      startsAt: todayLocal(),
       endsAt: '',
     },
   });
@@ -141,7 +145,7 @@ export function UsersPage() {
       assignProfileMutation.reset();
       assignForm.reset({
         role: 'PROFESSOR',
-        startsAt: new Date().toISOString().split('T')[0],
+        startsAt: todayLocal(),
         endsAt: '',
       });
     }
@@ -176,9 +180,9 @@ export function UsersPage() {
     await assignProfileMutation.mutateAsync({
       userId: assignTargetUser.id,
       role: data.role,
-      startsAt: new Date(`${data.startsAt}T00:00:00Z`).toISOString(),
+      startsAt: new Date(`${data.startsAt}T00:00:00`).toISOString(),
       ...(data.endsAt
-        ? { endsAt: new Date(`${data.endsAt}T23:59:59Z`).toISOString() }
+        ? { endsAt: new Date(`${data.endsAt}T23:59:59`).toISOString() }
         : {}),
     });
     setAssignTargetUser(null);
@@ -707,6 +711,7 @@ export function UsersPage() {
                   id="assign-starts-at"
                   data-testid="input-assign-starts-at"
                   type="date"
+                  min={todayLocal()}
                   className="bg-slate-50"
                   {...assignForm.register('startsAt')}
                 />
