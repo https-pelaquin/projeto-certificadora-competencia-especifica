@@ -4,6 +4,7 @@ import {
   assignUserProfile,
   endProfileTenure,
   inviteUser,
+  resendUserInvite,
   updateUserStatus,
 } from './users-api';
 import { usersQueryKeys } from './use-users';
@@ -23,6 +24,18 @@ export function useInviteUser() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: usersQueryKeys.all });
       toast.success('Usuário convidado com sucesso.');
+    },
+  });
+}
+
+export function useResendInvite() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: number) => resendUserInvite(userId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: usersQueryKeys.all });
+      toast.success('Convite reenviado');
     },
   });
 }

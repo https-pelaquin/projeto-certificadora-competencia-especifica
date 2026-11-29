@@ -8,6 +8,8 @@ import {
   ShieldOff,
   ShieldPlus,
   UserX,
+  UserCheck,
+  Send,
   AlertTriangle,
   Users as UsersIcon,
   Search,
@@ -49,6 +51,7 @@ import {
   useDeactivateUser,
   useEndProfileTenure,
   useInviteUser,
+  useResendInvite,
   useUsers,
 } from '@/features/users/api';
 import {
@@ -79,6 +82,7 @@ export function UsersPage() {
   const assignProfileMutation = useAssignProfile();
   const deactivateMutation = useDeactivateUser();
   const endTenureMutation = useEndProfileTenure();
+  const resendInviteMutation = useResendInvite();
 
   const users = useMemo(() => usersResponse ?? [], [usersResponse]);
 
@@ -351,6 +355,15 @@ export function UsersPage() {
                       >
                         {user.active ? 'Ativo' : 'Inativo'}
                       </Badge>
+                      {user.invitePending && (
+                        <Badge
+                          variant="outline"
+                          data-testid={`user-invite-pending-${user.id}`}
+                          className="ml-1 bg-amber-50 text-amber-800 border-amber-300 text-[11px]"
+                        >
+                          Convite pendente
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -419,22 +432,47 @@ export function UsersPage() {
                               </Button>
                             ))}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={!user.active}
-                          data-testid={`btn-deactivate-user-${user.id}`}
-                          onClick={() => setDeactivateTarget(user)}
-                          className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          title={
-                            user.active
-                              ? 'Desativar usuário (active = false, sem exclusão)'
-                              : 'Usuário já desativado'
-                          }
-                        >
-                          <UserX className="h-3.5 w-3.5" />
-                          Desativar Usuário
-                        </Button>
+                        {user.active && user.invitePending && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={resendInviteMutation.isPending}
+                            data-testid={`btn-resend-invite-${user.id}`}
+                            onClick={() => resendInviteMutation.mutate(user.id)}
+                            className="h-8 text-xs text-slate-700 hover:bg-slate-100 gap-1 cursor-pointer disabled:opacity-40"
+                            title="Reenviar o e-mail de convite para definir a senha"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            Reenviar convite
+                          </Button>
+                        )}
+
+                        {user.active ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-testid={`btn-deactivate-user-${user.id}`}
+                            onClick={() => setDeactivateTarget(user)}
+                            className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer"
+                            title="Desativar usuário (active = false, sem exclusão)"
+                          >
+                            <UserX className="h-3.5 w-3.5" />
+                            Desativar Usuário
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={deactivateMutation.isPending}
+                            data-testid={`btn-reactivate-user-${user.id}`}
+                            onClick={() => deactivateMutation.mutate({ userId: user.id, active: true })}
+                            className="h-8 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 gap-1 cursor-pointer disabled:opacity-40"
+                            title="Reativar o acesso do usuário"
+                          >
+                            <UserCheck className="h-3.5 w-3.5" />
+                            Reativar usuário
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
