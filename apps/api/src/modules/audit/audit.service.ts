@@ -20,8 +20,13 @@ function snapshot(value: unknown) {
     if (value === undefined || value === null) {
         return undefined;
     }
-    // Decimal e Date viram string pelo próprio toJSON.
-    return JSON.parse(JSON.stringify(value, (key, v) => (SECRET_KEYS.has(key) ? undefined : v))) as Prisma.InputJsonValue;
+    // Date vira string pelo próprio toJSON. Todo Decimal do schema é dinheiro: grava com 2 casas ("1100.00"),
+    // como a API devolve. `this[key]` é o valor original, antes do toJSON do Decimal.
+    return JSON.parse(JSON.stringify(value, function (this: Record<string, unknown>, key, v) {
+        if (SECRET_KEYS.has(key)) return undefined;
+        const raw = this[key];
+        return Prisma.Decimal.isDecimal(raw) ? raw.toFixed(2) : v;
+    })) as Prisma.InputJsonValue;
 }
 
 // Sempre chamado com o mesmo `db` (tx) da alteração auditada: se a ação falhar, a auditoria também é desfeita.
