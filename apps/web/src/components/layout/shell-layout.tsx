@@ -89,13 +89,13 @@ const ALL_NAV_ITEMS: NavItem[] = [
     label: 'Análise Financeira',
     icon: LayoutDashboard,
     path: '/analise-financeira',
-    roles: ['HEAD', 'FINANCIAL_ADMIN'],
+    permissions: ['dashboard:read'],
   },
   {
     label: 'Relatórios',
     icon: FileText,
     path: '/relatorios',
-    roles: ['HEAD', 'FINANCIAL_ADMIN'],
+    permissions: ['reports:read'],
   },
 ];
 
