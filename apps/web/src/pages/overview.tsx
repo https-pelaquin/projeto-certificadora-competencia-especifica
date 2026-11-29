@@ -14,12 +14,16 @@ import { RequestsOverviewCards } from '@/features/requests/components/requests-o
 import { useRequests } from '@/features/requests/api';
 import { RequestModal } from '@/features/solicitations/request-modal';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 export function OverviewPage() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { data: requestsResponse, isLoading, isError } = useRequests();
+  const { user } = useAuth();
+  const { data: requestsResponse, isLoading, isError } = useRequests(
+    user ? Number(user.id) : undefined,
+  );
 
   const allRequests = useMemo(
     () => requestsResponse?.items ?? [],

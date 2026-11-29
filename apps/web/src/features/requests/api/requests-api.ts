@@ -8,9 +8,14 @@ import type {
   UpdateRequestPayload,
 } from '@/types';
 
-/** Obtém a lista paginada de solicitações do usuário (`GET /api/requests`) */
-export function fetchRequests(): Promise<RequestsListResponse> {
-  return apiClient.get<RequestsListResponse>('/api/requests?page=1&pageSize=100');
+/**
+ * Obtém as solicitações do próprio usuário (`GET /api/requests`).
+ * O `requesterId` é necessário porque quem tem `requests:readAll` (chefe) receberia as do departamento inteiro.
+ */
+export function fetchRequests(requesterId: number): Promise<RequestsListResponse> {
+  return apiClient.get<RequestsListResponse>(
+    `/api/requests?page=1&pageSize=100&requesterId=${requesterId}`,
+  );
 }
 
 /** Cria uma nova solicitação financeira (`POST /api/requests`) */
