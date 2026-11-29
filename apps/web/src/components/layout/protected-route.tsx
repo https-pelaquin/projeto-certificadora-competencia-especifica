@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/use-auth';
 import type { Permission, Role } from '@/types';
 
@@ -15,6 +15,7 @@ export function ProtectedRoute({
   children,
 }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, hasAnyActiveRole, hasAnyPermission } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -28,7 +29,8 @@ export function ProtectedRoute({
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // Guarda o destino (ex.: link de votação do e-mail) para voltar a ele depois do login.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   if (allowedRoles && !hasAnyActiveRole(allowedRoles)) {
