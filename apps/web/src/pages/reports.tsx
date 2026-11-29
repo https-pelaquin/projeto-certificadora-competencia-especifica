@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import './reports-print.css'
 import { fetchDashboard } from '@/features/analytics/dashboard-api'
 import type { AnalyticsRequestStatus } from '@/features/analytics/dashboard-api'
+import { useBudgets } from '@/features/finance/api'
 
 const currency = (reais: string) =>
   new Intl.NumberFormat('pt-BR', {
@@ -28,16 +29,23 @@ const statusLabels: Record<AnalyticsRequestStatus, string> = {
 }
 
 const currentYear = new Date().getFullYear()
-const availableYears = Array.from({ length: 5 }, (_, index) => currentYear - index)
 
 export default function ReportsDashboard() {
-  const [year, setYear] = useState(currentYear)
+  const budgetsQuery = useBudgets()
+  // A API já devolve os orçamentos do ano mais recente para o mais antigo.
+  const availableYears = budgetsQuery.data?.length
+    ? budgetsQuery.data.map((budget) => budget.year)
+    : [currentYear]
+  const [selectedYear, setSelectedYear] = useState<number | null>(null)
+  const year = selectedYear ?? availableYears[0]
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
 
   const dashboardQuery = useQuery({
     queryKey: ['reports', 'dashboard', year],
     queryFn: () => fetchDashboard(year),
+    // Espera a lista de anos para não consultar o ano atual à toa.
+    enabled: !budgetsQuery.isPending,
   })
   const dashboard = dashboardQuery.data
   const total = dashboard?.balance.total ?? '0.00'
@@ -104,7 +112,7 @@ export default function ReportsDashboard() {
               aria-label="Ano do relatório"
               value={year}
               onChange={(event) => {
-                setYear(Number(event.target.value))
+                setSelectedYear(Number(event.target.value))
                 setDownloadError(null)
               }}
               className="mt-1 block rounded-lg border border-slate-200 bg-white px-4 py-2 font-normal focus-visible:outline-2 focus-visible:outline-emerald-700"
@@ -149,7 +157,7 @@ export default function ReportsDashboard() {
         </p>
       )}
 
-      {dashboardQuery.isLoading ? (
+      {dashboardQuery.isPending ? (
         <section role="status" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           Carregando informações do relatório...
         </section>
