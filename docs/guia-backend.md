@@ -343,7 +343,7 @@ Para alterar o schema:
 - A autenticação é por cookie: use `credentials: "include"` no fetch. Em desenvolvimento, use o proxy do Vite para `/api` (mesma origem); o CORS aceita apenas `CORS_ORIGIN`.
 - Toda requisição com corpo deve enviar `Content-Type: application/json` (senão, 415).
 - Erros chegam como `{ error: { code, message, details? } }`, com `message` já em pt-BR. Códigos:
-  - `VALIDATION_ERROR` (400, com `details[{ path, message }]`);
+  - `VALIDATION_ERROR` (400, com `details[{ path, message }]`, mensagens em português), `INVALID_JSON` (400, corpo que não é JSON válido);
   - `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404);
   - `CONFLICT` (409), `BUSINESS_RULE` (422);
   - `UNSUPPORTED_MEDIA_TYPE` (415), `TOO_MANY_REQUESTS` (429);

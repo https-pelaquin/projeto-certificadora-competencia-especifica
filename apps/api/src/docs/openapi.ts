@@ -29,20 +29,20 @@ const operations: Operation[] = [
     { method: "post", path: "/api/auth/login", tag: "Autenticação", summary: "Entrar (cria cookie de sessão)", public: true, body: authSchemas.loginBody, responses: { 204: "Sessão criada", 401: "E-mail ou senha inválidos", 429: "Muitas tentativas" } },
     { method: "post", path: "/api/auth/logout", tag: "Autenticação", summary: "Sair", public: true, responses: { 204: "Sessão encerrada" } },
     { method: "get", path: "/api/auth/me", tag: "Autenticação", summary: "Usuário logado, perfis vigentes e permissões", responses: { 200: "Usuário", 401: "Sem sessão" } },
-    { method: "post", path: "/api/auth/password/forgot", tag: "Autenticação", summary: "Pedir redefinição de senha (sempre 204)", public: true, body: authSchemas.forgotPasswordBody, responses: { 204: "Pedido registrado" } },
-    { method: "post", path: "/api/auth/password/reset", tag: "Autenticação", summary: "Definir senha com token de convite ou redefinição", public: true, body: authSchemas.resetPasswordBody, responses: { 204: "Senha definida", 422: "Token inválido ou expirado" } },
+    { method: "post", path: "/api/auth/password/forgot", tag: "Autenticação", summary: "Pedir redefinição de senha (sempre 204)", public: true, body: authSchemas.forgotPasswordBody, responses: { 204: "Pedido registrado", 429: "Muitas tentativas" } },
+    { method: "post", path: "/api/auth/password/reset", tag: "Autenticação", summary: "Definir senha com token de convite ou redefinição", public: true, body: authSchemas.resetPasswordBody, responses: { 204: "Senha definida", 422: "Token inválido ou expirado", 429: "Muitas tentativas" } },
 
     { method: "get", path: "/api/users", tag: "Usuários", summary: "Listar usuários", permission: "users:manage", responses: { 200: "Lista" } },
     { method: "post", path: "/api/users", tag: "Usuários", summary: "Convidar usuário", permission: "users:manage", body: usersSchemas.inviteBody, responses: { 201: "Usuário criado e convite enviado", 409: "E-mail já cadastrado" } },
     { method: "get", path: "/api/users/:id", tag: "Usuários", summary: "Detalhar usuário", permission: "users:manage", responses: { 200: "Usuário", 404: "Não encontrado" } },
     { method: "patch", path: "/api/users/:id", tag: "Usuários", summary: "Alterar nome ou ativar/desativar", permission: "users:manage", body: usersSchemas.updateBody, responses: { 200: "Usuário", 422: "Não pode desativar a si mesmo" } },
-    { method: "post", path: "/api/users/:id/invite", tag: "Usuários", summary: "Reenviar convite", permission: "users:manage", responses: { 204: "Convite reenviado", 409: "Convite já aceito" } },
-    { method: "post", path: "/api/users/:id/roles", tag: "Usuários", summary: "Atribuir perfil com vigência (chefe: 2 anos por padrão)", permission: "users:manage", body: usersSchemas.assignRoleBody, responses: { 201: "Usuário", 409: "Sobreposição de vigência", 422: "Datas inválidas" } },
-    { method: "post", path: "/api/users/:id/roles/:assignmentId/end", tag: "Usuários", summary: "Encerrar atribuição de perfil", permission: "users:manage", body: usersSchemas.endRoleBody, responses: { 200: "Usuário", 409: "Já encerrada" } },
+    { method: "post", path: "/api/users/:id/invite", tag: "Usuários", summary: "Reenviar convite", permission: "users:manage", responses: { 204: "Convite reenviado", 409: "Convite já aceito", 422: "Usuário desativado" } },
+    { method: "post", path: "/api/users/:id/roles", tag: "Usuários", summary: "Atribuir perfil com vigência (chefe: 2 anos por padrão)", permission: "users:manage", body: usersSchemas.assignRoleBody, responses: { 201: "Usuário", 409: "Sobreposição de vigência", 422: "Datas inválidas ou início retroativo" } },
+    { method: "post", path: "/api/users/:id/roles/:assignmentId/end", tag: "Usuários", summary: "Encerrar atribuição de perfil", permission: "users:manage", body: usersSchemas.endRoleBody, responses: { 200: "Usuário", 409: "Já encerrada", 422: "Só é possível antecipar o fim; a própria chefia exige data futura" } },
 
-    { method: "post", path: "/api/requests/:requestId/votings", tag: "Votações", summary: "Abrir votação", permission: "votings:open", body: votingsSchemas.openBody, responses: { 201: "Votação aberta", 409: "Solicitação não aguarda votação", 422: "Prazo inválido ou sem conselheiros" } },
+    { method: "post", path: "/api/requests/:requestId/votings", tag: "Votações", summary: "Abrir votação", permission: "votings:open", body: votingsSchemas.openBody, responses: { 201: "Votação aberta", 409: "Solicitação não aguarda votação", 422: "Prazo no passado, acima de 90 dias ou sem conselheiros" } },
     { method: "get", path: "/api/votings", tag: "Votações", summary: "Listar votações visíveis ao usuário", query: votingsSchemas.listQuery, responses: { 200: "Lista" } },
-    { method: "get", path: "/api/votings/:id", tag: "Votações", summary: "Detalhar votação (votos só para convocados e chefe)", responses: { 200: "Votação", 403: "Sem vínculo" } },
+    { method: "get", path: "/api/votings/:id", tag: "Votações", summary: "Detalhar votação (votos só para convocados e chefe)", responses: { 200: "Votação", 404: "Não encontrada ou sem vínculo" } },
     { method: "post", path: "/api/votings/:id/votes", tag: "Votações", summary: "Votar", permission: "votings:vote", body: votingsSchemas.voteBody, responses: { 201: "Voto registrado", 403: "Não convocado", 409: "Já votou ou votação fechada", 422: "Prazo encerrado" } },
     { method: "post", path: "/api/votings/:id/tie-break", tag: "Votações", summary: "Voto de desempate do chefe", permission: "votings:tieBreak", body: votingsSchemas.tieBreakBody, responses: { 200: "Votação encerrada", 409: "Não aguarda desempate" } },
     { method: "get", path: "/api/votings/:id/comments", tag: "Votações", summary: "Comentários do conselho", permission: "votings:comment", responses: { 200: "Lista", 403: "Sem acesso" } },
@@ -100,9 +100,13 @@ function toOperation(op: Operation) {
             ? { description, content: { "application/json": { schema: errorSchema } } }
             : { description, ...(op.pdf && status === "200" && { content: { "application/pdf": { schema: { type: "string", format: "binary" } } } }) };
     }
-    if (op.body) responses["400"] = { description: "Dados inválidos", content: { "application/json": { schema: errorSchema } } };
-    if (!op.public) responses["401"] = { description: "Sem sessão" };
-    if (op.permission) responses["403"] ??= { description: `Exige a permissão ${op.permission}` };
+    const error = (description: string) => ({ description, content: { "application/json": { schema: errorSchema } } });
+    // Respostas comuns a todas as rotas, para o contrato bater com o que o errorHandler devolve.
+    if (op.body || op.query || pathParams.length) responses["400"] ??= error(op.body ? "Dados inválidos (inclui INVALID_JSON)" : "Parâmetros inválidos");
+    if (!op.public) responses["401"] ??= error("Sem sessão");
+    if (op.permission) responses["403"] ??= error(`Exige a permissão ${op.permission}`);
+    if (pathParams.length) responses["404"] ??= error("Não encontrado");
+    if (op.body) responses["415"] ??= error("Corpo sem application/json");
 
     return {
         tags: [op.tag],
