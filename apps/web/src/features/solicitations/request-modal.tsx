@@ -201,7 +201,7 @@ export function RequestModal({
                   onValueChange={(val) => val && field.onChange(Number(val))}
                   disabled={isLoadingCategories}
                 >
-                  <SelectTrigger data-testid="select-category" className="w-full bg-white">
+                  <SelectTrigger aria-label="Categoria de despesa" data-testid="select-category" className="w-full bg-white">
                     <SelectValue>
                       {(val: string | null) => {
                         if (!val) {
@@ -252,6 +252,7 @@ export function RequestModal({
             </div>
             {lockedAmount ? (
               <CurrencyInput
+                aria-label="Valor do pedido (R$)"
                 data-testid="input-amount"
                 value={formattedLockedAmount}
                 onValueChange={() => {}}
@@ -265,6 +266,7 @@ export function RequestModal({
                 control={control}
                 render={({ field }) => (
                   <CurrencyInput
+                    aria-label="Valor do pedido (R$)"
                     data-testid="input-amount"
                     value={field.value ?? ''}
                     onValueChange={field.onChange}

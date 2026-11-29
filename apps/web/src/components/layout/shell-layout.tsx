@@ -140,6 +140,7 @@ export function ShellLayout() {
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed(true)}
+            aria-label="Recolher menu lateral"
             className="ml-auto hidden lg:flex h-7 w-7 text-slate-400 hover:text-white hover:bg-white/10"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -209,6 +210,7 @@ export function ShellLayout() {
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed(false)}
+            aria-label="Expandir menu lateral"
             className="h-8 w-8 text-slate-400 hover:text-white hover:bg-white/10"
           >
             <ChevronRight className="h-4 w-4" />
@@ -288,6 +290,7 @@ export function ShellLayout() {
               size="icon"
               className="lg:hidden h-9 w-9 text-slate-700"
               onClick={() => setMobileOpen(true)}
+              aria-label="Abrir menu de navegação"
             >
               <Menu className="h-5 w-5" />
             </Button>
