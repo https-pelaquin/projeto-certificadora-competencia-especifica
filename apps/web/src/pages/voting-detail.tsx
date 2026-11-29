@@ -66,7 +66,7 @@ const decisionText = (decision: PendingDecision | null) => {
 export function VotingDetailPage() {
   const { id: idParam } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const id = idParam && /^\d+$/.test(idParam) && Number(idParam) > 0 ? Number(idParam) : null;
   const votingQuery = useVoting(id);
   const voting = votingQuery.data;
@@ -165,7 +165,9 @@ export function VotingDetailPage() {
 
   const mutationPending = voteMutation.isPending || tieBreakMutation.isPending;
   const mayVote = Boolean(voting.canVote && hasPermission('votings:vote'));
-  const mayTieBreak = voting.status === 'AWAITING_TIE_BREAK' && hasPermission('votings:tieBreak');
+  // O chefe que é o próprio solicitante não pode desempatar (a API responde 403).
+  const isRequester = Boolean(user && String(user.id) === String(voting.request.requesterId));
+  const mayTieBreak = voting.status === 'AWAITING_TIE_BREAK' && hasPermission('votings:tieBreak') && !isRequester;
 
   return (
     <div className="space-y-5" data-testid="voting-detail-page">
