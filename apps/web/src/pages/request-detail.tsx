@@ -134,8 +134,8 @@ export function RequestDetailPage() {
 
   return (
     <div className="space-y-5" data-testid="request-detail-page">
-      <Button variant="ghost" className="-ml-2 text-slate-600" onClick={() => navigate('/solicitacoes')}>
-        <ArrowLeft /> Voltar às solicitações
+      <Button variant="ghost" className="-ml-2 text-slate-600" onClick={handleGoBack}>
+        <ArrowLeft /> Voltar
       </Button>
 
       <header className="overflow-hidden rounded-2xl bg-[#123E34] text-white shadow-sm">
