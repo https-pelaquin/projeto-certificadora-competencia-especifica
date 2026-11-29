@@ -248,7 +248,7 @@ export function UsersPage() {
                 </p>
               ) : (
                 <p className="text-xs text-amber-700 font-medium">
-                  Nenhum chefe com mandato vigente ativo no momento. É possível atribuir um novo titular HEAD.
+                  Nenhum chefe com mandato vigente ativo no momento. É possível atribuir um novo titular da Chefia.
                 </p>
               )}
             </div>
@@ -331,7 +331,7 @@ export function UsersPage() {
                   <TableHead className="text-xs font-bold pl-6">Nome Completo</TableHead>
                   <TableHead className="text-xs font-bold">E-mail Institucional</TableHead>
                   <TableHead className="text-xs font-bold">Status</TableHead>
-                  <TableHead className="text-xs font-bold">Perfis e Vigências (startsAt / endsAt)</TableHead>
+                  <TableHead className="text-xs font-bold">Perfis e vigências (início / término)</TableHead>
                   <TableHead className="text-xs font-bold text-right pr-6">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -469,7 +469,7 @@ export function UsersPage() {
                             data-testid={`btn-deactivate-user-${user.id}`}
                             onClick={() => setDeactivateTarget(user)}
                             className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer"
-                            title="Desativar usuário (active = false, sem exclusão)"
+                            title="Desativar usuário (fica inativo, sem exclusão)"
                           >
                             <UserX className="h-3.5 w-3.5" />
                             Desativar Usuário
@@ -588,10 +588,10 @@ export function UsersPage() {
                 >
                   <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900">
-                    <p className="font-bold">Seleção de Chefia (HEAD) bloqueada</p>
+                    <p className="font-bold">Seleção de Chefia bloqueada</p>
                     <p className="mt-0.5 text-amber-800">
                       O docente <span className="font-semibold">{currentActiveHead.user.name}</span> já possui mandato
-                      HEAD vigente. Encerre o mandato atual antes de atribuir uma nova chefia.
+                      de Chefia vigente. Encerre o mandato atual antes de atribuir uma nova chefia.
                     </p>
                   </div>
                 </div>
@@ -704,7 +704,7 @@ export function UsersPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="assign-starts-at" className="text-xs font-semibold text-slate-700">
-                  Início (startsAt) *
+                  Início *
                 </Label>
                 <Input
                   id="assign-starts-at"
@@ -721,7 +721,7 @@ export function UsersPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="assign-ends-at" className="text-xs font-semibold text-slate-700">
-                  Término (endsAt)
+                  Término
                 </Label>
                 <Input
                   id="assign-ends-at"
@@ -774,7 +774,7 @@ export function UsersPage() {
           }
         }}
         title="Desativar Usuário?"
-        description={`O usuário "${deactivateTarget?.name}" será marcado como inativo (active = false), preservando todo o histórico de solicitações e auditoria sem exclusão.`}
+        description={`O usuário "${deactivateTarget?.name}" será marcado como inativo, preservando todo o histórico de solicitações e auditoria sem exclusão.`}
         confirmLabel="Sim, Desativar Usuário"
         cancelLabel="Cancelar"
         variant="destructive"
@@ -801,7 +801,7 @@ export function UsersPage() {
           }
         }}
         title="Encerrar Mandato Institucional?"
-        description={`Você deseja encerrar a vigência do perfil "${endTenureTarget ? ROLE_LABELS[endTenureTarget.assignment.role] : ''}" para ${endTenureTarget?.user.name}? A data de término (endsAt) será registrada com a data de hoje.`}
+        description={`Você deseja encerrar a vigência do perfil "${endTenureTarget ? ROLE_LABELS[endTenureTarget.assignment.role] : ''}" para ${endTenureTarget?.user.name}? A data de término será registrada com a data de hoje.`}
         confirmLabel="Sim, Encerrar Mandato"
         cancelLabel="Cancelar"
         variant="destructive"
