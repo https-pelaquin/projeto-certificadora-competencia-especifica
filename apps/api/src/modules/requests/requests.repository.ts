@@ -82,6 +82,8 @@ export function findDetailed(db: Db, id: number) {
             budget: { select: { id: true, year: true } },
             approvalLimit: { select: { id: true, amount: true, periodMonths: true } },
             payment: true,
+            // Só a votação mais recente: o detalhe linka para ela.
+            votings: { select: { id: true, status: true }, orderBy: { id: "desc" }, take: 1 },
             complementRequests: {
                 include: { requestedBy: { select: { id: true, name: true } } },
                 orderBy: { id: "asc" },

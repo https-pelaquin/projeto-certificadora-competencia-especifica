@@ -65,6 +65,8 @@ describe("abertura", () => {
 
         const past = new Date(Date.now() - HOUR).toISOString();
         expect((await s.headAgent.post(`/api/requests/${s.req.id}/votings`).send({ deadline: past })).status).toBe(422);
+        const tooFar = new Date(Date.now() + 91 * 24 * HOUR).toISOString();
+        expect((await s.headAgent.post(`/api/requests/${s.req.id}/votings`).send({ deadline: tooFar })).status).toBe(422);
         expect((await s.headAgent.post("/api/requests/9999/votings").send({ deadline: inOneHour() })).status).toBe(404);
 
         await openVoting(s);
@@ -120,9 +122,11 @@ describe("encerramento", () => {
         expect(voting).toMatchObject({ status: "CLOSED", result: "APPROVED", approveCount: 2, rejectCount: 1, abstainCount: 0 });
         expect((await prisma.request.findUniqueOrThrow({ where: { id: s.req.id } })).status).toBe("PROVISIONED");
         expect(await prisma.ledgerEntry.count({ where: { requestId: s.req.id, type: "PROVISION" } })).toBe(1);
-        // Solicitante + 3 convocados.
-        expect(await prisma.emailOutbox.count({ where: { template: "VOTING_CLOSED" } })).toBe(4);
-        // O solicitante também recebe o aviso de provisionamento, uma única vez.
+        // Só os 3 convocados: o solicitante é avisado pelo provisionamento, sem e-mail duplicado de aprovação.
+        const closed = await prisma.emailOutbox.findMany({ where: { template: "VOTING_CLOSED" } });
+        expect(closed).toHaveLength(3);
+        expect(closed.map((e) => e.toEmail)).not.toContain(s.requester.email);
+        // O solicitante recebe o aviso de provisionamento, uma única vez.
         const provisioned = await prisma.emailOutbox.findMany({ where: { template: "REQUEST_PROVISIONED" } });
         expect(provisioned.map((e) => e.toEmail)).toEqual([s.requester.email]);
     });
@@ -195,7 +199,7 @@ describe("desempate", () => {
 });
 
 describe("visibilidade", () => {
-    it("convocado vê votos nominais; solicitante só o resultado; professor sem vínculo recebe 403", async () => {
+    it("convocado vê votos nominais; solicitante só o resultado; professor sem vínculo recebe 404", async () => {
         const s = await scenario();
         const votingId = await openVoting(s);
         await vote(s.members[0]!, votingId, "APPROVE");
@@ -209,7 +213,7 @@ describe("visibilidade", () => {
         expect(requester.body).not.toHaveProperty("members");
 
         const outsider = await createUser();
-        expect((await (await loginAs(app, outsider)).get(`/api/votings/${votingId}`)).status).toBe(403);
+        expect((await (await loginAs(app, outsider)).get(`/api/votings/${votingId}`)).status).toBe(404);
 
         const list = await (await loginAs(app, s.members[0]!)).get("/api/votings?status=OPEN");
         expect(list.body).toHaveLength(1);

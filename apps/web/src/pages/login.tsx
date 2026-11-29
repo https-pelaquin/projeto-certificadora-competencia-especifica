@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -69,6 +69,9 @@ const INSTITUTIONAL_HIGHLIGHTS = [
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Destino guardado pelo ProtectedRoute; só caminhos internos.
+  const redirectTo = (location.state as { from?: string } | null)?.from;
   const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -105,7 +108,10 @@ export function LoginPage() {
     try {
       setAuthError(null);
       const authenticatedUser = await login(data.email, data.password);
-       navigate(getHomePath(authenticatedUser.activeRoles));
+      navigate(
+        redirectTo?.startsWith('/') && !redirectTo.startsWith('//') ? redirectTo : getHomePath(authenticatedUser.activeRoles),
+        { replace: true },
+      );
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Falha na autenticação');
     }

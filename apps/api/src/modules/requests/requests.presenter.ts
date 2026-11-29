@@ -53,6 +53,7 @@ type Detail = Summary & {
     approvalLimit: { id: number; amount: Prisma.Decimal; periodMonths: number };
     payment: { id: number; paidAmount: Prisma.Decimal; justification: string | null; paidAt: Date; recordedById: number } | null;
     complementRequests: { id: number; message: string; createdAt: Date; requestedBy: Named }[];
+    votings: { id: number; status: string }[];
 };
 
 export function requestDetailOut(detail: { request: Detail; provisioned: Prisma.Decimal; history: AuditRow[] }) {
@@ -82,6 +83,7 @@ export function requestDetailOut(detail: { request: Detail; provisioned: Prisma.
             requestedBy: c.requestedBy,
             createdAt: c.createdAt,
         })),
+        voting: request.votings[0] ?? null,
         timeline: history.map(timelineOut),
     };
 }

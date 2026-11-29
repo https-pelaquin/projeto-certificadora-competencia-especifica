@@ -50,6 +50,26 @@ export function listLimits() {
     return approvalLimitRepository.list(prisma);
 }
 
+// Situação do próprio solicitante na janela móvel (mesmo cálculo de checkLimit, sem valor novo).
+// null quando não há limite vigente.
+export async function summaryForRequester(requesterId: number, now = new Date()) {
+    const limit = await approvalLimitRepository.findValidAt(prisma, now);
+    if (!limit) {
+        return null;
+    }
+    const since = addMonths(now, -limit.periodMonths);
+    const accumulated = await requestsService.sumAccumulatedByRequester(prisma, { requesterId, since });
+    const remaining = limit.amount.minus(accumulated);
+    return {
+        limit: limit.amount,
+        periodMonths: limit.periodMonths,
+        periodStart: since,
+        periodEnd: now,
+        accumulated,
+        remaining: remaining.isNegative() ? new Prisma.Decimal(0) : remaining,
+    };
+}
+
 // Janela móvel de periodMonths contada a partir de `now`.
 export async function checkLimit(db: Db, data: {
     requesterId: number;

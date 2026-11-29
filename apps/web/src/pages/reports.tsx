@@ -3,12 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import './reports-print.css'
 import { fetchDashboard } from '@/features/analytics/dashboard-api'
 import type { AnalyticsRequestStatus } from '@/features/analytics/dashboard-api'
-
-const currency = (reais: string) =>
-  new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(Number(reais))
+import { useBudgets } from '@/features/finance/api'
+import type { BackendErrorEnvelope } from '@/lib/api-client'
+import { toast } from '@/lib/toast'
+import { formatCurrency } from '@/lib/utils'
 
 const percent = (part: string, total: string) => {
   const totalNumber = Number(total)
@@ -28,38 +26,46 @@ const statusLabels: Record<AnalyticsRequestStatus, string> = {
 }
 
 const currentYear = new Date().getFullYear()
-const availableYears = Array.from({ length: 5 }, (_, index) => currentYear - index)
+// Mesma base usada por lib/api-client.ts.
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export default function ReportsDashboard() {
-  const [year, setYear] = useState(currentYear)
+  const budgetsQuery = useBudgets()
+  // A API já devolve os orçamentos do ano mais recente para o mais antigo.
+  const availableYears = budgetsQuery.data?.length
+    ? budgetsQuery.data.map((budget) => budget.year)
+    : [currentYear]
+  const [selectedYear, setSelectedYear] = useState<number | null>(null)
+  const year = selectedYear ?? availableYears[0]
   const [downloading, setDownloading] = useState(false)
-  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   const dashboardQuery = useQuery({
     queryKey: ['reports', 'dashboard', year],
     queryFn: () => fetchDashboard(year),
+    // Espera a lista de anos para não consultar o ano atual à toa.
+    enabled: !budgetsQuery.isPending,
   })
   const dashboard = dashboardQuery.data
   const total = dashboard?.balance.total ?? '0.00'
 
   async function downloadOfficialPdf() {
     if (!dashboard || downloading) return
-    setDownloadError(null)
     setDownloading(true)
 
     try {
-      // Same-origin Vite proxy -> API real. O cookie de sessão é enviado junto.
-      const response = await fetch(`/api/reports/annual/${year}.pdf`, {
-        method: 'GET',
+      // apiClient só lê JSON; o PDF vem como blob, então usa fetch com a mesma base da API.
+      const response = await fetch(`${apiBaseUrl}/api/reports/annual/${year}.pdf`, {
         credentials: 'include',
       })
+      if (response.status === 401) {
+        toast.error('Sua sessão expirou. Faça login novamente.', 'Sessão expirada')
+        window.location.replace('/login')
+        return
+      }
       if (!response.ok) {
-        const responseText = await response.text().catch(() => '')
         let message = `Não foi possível gerar o PDF (erro ${response.status}).`
         try {
-          const errorData = JSON.parse(responseText) as {
-            error?: { message?: string }
-          }
+          const errorData = (await response.json()) as BackendErrorEnvelope
           message = errorData.error?.message ?? message
         } catch {
           // Resposta sem JSON: mantém mensagem genérica.
@@ -67,7 +73,7 @@ export default function ReportsDashboard() {
         throw new Error(message)
       }
       if (!response.headers.get('content-type')?.includes('application/pdf')) {
-        throw new Error('A API não retornou um arquivo PDF válido.')
+        throw new Error('O servidor não retornou um arquivo PDF válido.')
       }
 
       const pdfBlob = await response.blob()
@@ -80,8 +86,9 @@ export default function ReportsDashboard() {
       anchor.remove()
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 10_000)
     } catch (error) {
-      setDownloadError(
+      toast.error(
         error instanceof Error ? error.message : 'Não foi possível baixar o relatório.',
+        'Erro ao baixar o PDF',
       )
     } finally {
       setDownloading(false)
@@ -104,8 +111,7 @@ export default function ReportsDashboard() {
               aria-label="Ano do relatório"
               value={year}
               onChange={(event) => {
-                setYear(Number(event.target.value))
-                setDownloadError(null)
+                setSelectedYear(Number(event.target.value))
               }}
               className="mt-1 block rounded-lg border border-slate-200 bg-white px-4 py-2 font-normal focus-visible:outline-2 focus-visible:outline-emerald-700"
             >
@@ -127,29 +133,20 @@ export default function ReportsDashboard() {
 
       <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-semibold text-emerald-800">Relatório financeiro — dados da API</p>
+          <p className="text-sm font-semibold text-emerald-800">Relatório financeiro anual</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight">
             Execução orçamentária anual
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Exercício {year} · Dados fornecidos pelo backend
+            Exercício {year}
           </p>
         </div>
-        <p className="text-sm font-semibold text-slate-500">
-          {dashboardQuery.isFetching ? 'Atualizando dados...' : 'Consulta ao orçamento anual'}
-        </p>
+        {dashboardQuery.isFetching && (
+          <p className="text-sm font-semibold text-slate-500">Atualizando dados...</p>
+        )}
       </div>
 
-      {downloadError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {downloadError}
-          {downloadError.includes('erro 500') && (
-            <span> Verifique também se o Chromium do Playwright está instalado no backend.</span>
-          )}
-        </p>
-      )}
-
-      {dashboardQuery.isLoading ? (
+      {dashboardQuery.isPending ? (
         <section role="status" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           Carregando informações do relatório...
         </section>
@@ -183,7 +180,7 @@ export default function ReportsDashboard() {
             ].map((item) => (
               <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 className="text-sm font-semibold text-slate-500">{item.label}</h2>
-                <p className="mt-3 text-xl font-bold tracking-tight">{currency(item.value)}</p>
+                <p className="mt-3 text-xl font-bold tracking-tight">{formatCurrency(item.value)}</p>
                 <p className="mt-2 text-xs text-slate-500">{item.detail}</p>
               </article>
             ))}
@@ -211,7 +208,7 @@ export default function ReportsDashboard() {
                       <tr key={item.id} className="border-t border-slate-200">
                         <td className="px-6 py-4 font-semibold">{item.name}</td>
                         <td className="px-6 py-4 text-right">{item.count}</td>
-                        <td className="px-6 py-4 text-right font-semibold">{currency(item.amount)}</td>
+                        <td className="px-6 py-4 text-right font-semibold">{formatCurrency(item.amount)}</td>
                       </tr>
                     )) : (
                       <tr><td colSpan={3} className="px-6 py-4 text-slate-500">Nenhuma solicitação neste exercício.</td></tr>
@@ -234,7 +231,7 @@ export default function ReportsDashboard() {
                     <div>
                       <h3 className="font-semibold">{statusLabels[item.status] ?? item.status}</h3>
                       <p className="mt-1 text-xs text-slate-500">
-                        {currency(item.amount)} solicitados
+                        {formatCurrency(item.amount)} solicitados
                       </p>
                     </div>
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
@@ -249,7 +246,7 @@ export default function ReportsDashboard() {
           </div>
 
           <footer className="mt-8 border-t border-slate-200 pt-5 text-xs text-slate-500">
-            Prévia dos dados reais fornecidos pela API. O botão «Baixar PDF anual» gera o documento anual diretamente no backend, com o detalhamento de solicitações e pagamentos.
+            Prévia do relatório. O PDF anual traz o detalhamento de solicitações e pagamentos.
           </footer>
         </>
       ) : null}

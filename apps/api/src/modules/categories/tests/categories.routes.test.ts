@@ -52,6 +52,11 @@ describe("administração (só o chefe)", () => {
         const renamed = await agent.patch(`/api/categories/${other.body.id}`).send({ name: "Eventos" });
         expect(renamed.status).toBe(409);
         expect(renamed.body.error.message).toBe("Já existe uma categoria chamada \"Eventos\"");
+
+        // Só mudar maiúsculas não cria outra categoria; renomear a própria para outra grafia é permitido.
+        expect((await agent.post("/api/categories").send({ name: "eventos" })).status).toBe(409);
+        expect((await agent.patch(`/api/categories/${other.body.id}`).send({ name: "EVENTOS" })).status).toBe(409);
+        expect((await agent.patch(`/api/categories/${other.body.id}`).send({ name: "diárias" })).status).toBe(200);
     });
 
     it("renomeia, desativa e reativa; mudança é auditada com antes e depois", async () => {

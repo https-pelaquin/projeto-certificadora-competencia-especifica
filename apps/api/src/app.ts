@@ -19,6 +19,10 @@ import { createUsersRouter } from "./modules/users/users.routes";
 import { createVotingsRouter } from "./modules/votings/votings.routes";
 import { prisma } from "./shared/prisma";
 import { createSessionMiddleware } from "./shared/session";
+import { z } from "zod";
+
+// Mensagens de validação (details[].message) em português; schemas sem mensagem própria usariam o inglês padrão do Zod.
+z.config(z.locales.pt());
 
 export function createApp() {
     const app = express();

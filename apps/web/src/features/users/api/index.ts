@@ -1,6 +1,7 @@
 export { usersQueryKeys, useUsers } from './use-users';
 export {
   useInviteUser,
+  useResendInvite,
   useAssignProfile,
   useDeactivateUser,
   useEndProfileTenure,
@@ -8,6 +9,7 @@ export {
 export {
   fetchUsers,
   inviteUser,
+  resendUserInvite,
   assignUserProfile,
   updateUserStatus,
   endProfileTenure,

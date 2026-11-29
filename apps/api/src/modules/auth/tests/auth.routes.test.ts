@@ -84,6 +84,16 @@ describe("login, me e logout", () => {
         const res = await request(limitedApp).post("/api/auth/login").send({ email: user.email, password: PASSWORD });
         expect(res.status).toBe(429);
     });
+
+    it("definição de senha bloqueia só tokens inválidos e responde no formato padrão", async () => {
+        const limitedApp = createApp();
+        for (let i = 0; i < 10; i++) {
+            await request(limitedApp).post("/api/auth/password/reset").send({ token: "invalido", password: "nova-senha-123" });
+        }
+        const res = await request(limitedApp).post("/api/auth/password/reset").send({ token: "invalido", password: "nova-senha-123" });
+        expect(res.status).toBe(429);
+        expect(res.body.error).toMatchObject({ code: "TOO_MANY_REQUESTS", message: "Muitas tentativas. Tente novamente mais tarde." });
+    });
 });
 
 describe("redefinição de senha", () => {

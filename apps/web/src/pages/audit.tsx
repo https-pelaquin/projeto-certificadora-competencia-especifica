@@ -16,16 +16,47 @@ import {
   type AuditLog,
 } from '@/features/audit/audit-api';
 
+// Ações gravadas pela API (docs/guia-backend.md §6.3).
 const ACTION_LABELS: Record<string, string> = {
+  LOGIN: 'Login realizado',
+  INVITE_ACCEPTED: 'Convite aceito',
+  PASSWORD_RESET: 'Senha redefinida',
+  USER_INVITED: 'Usuário convidado',
+  INVITE_RESENT: 'Convite reenviado',
+  USER_UPDATED: 'Usuário alterado',
+  ROLE_ASSIGNED: 'Perfil atribuído',
+  ROLE_ENDED: 'Perfil encerrado',
   USER_SEEDED: 'Usuário inicial cadastrado',
-  REQUEST_CREATED: 'Solicitação criada',
-  REQUEST_STATUS_CHANGED: 'Situação da solicitação alterada',
-  REQUEST_UPDATED: 'Solicitação alterada',
-  REQUEST_CANCELED: 'Solicitação cancelada',
-  PAYMENT_RECORDED: 'Pagamento registrado',
-  REPORT_GENERATED: 'Relatório gerado',
   BUDGET_CREATED: 'Orçamento cadastrado',
+  BUDGET_ADJUSTED: 'Orçamento ajustado',
   APPROVAL_LIMIT_CREATED: 'Limite de aprovação cadastrado',
+  CATEGORY_CREATED: 'Categoria cadastrada',
+  CATEGORY_UPDATED: 'Categoria alterada',
+  REQUEST_CREATED: 'Solicitação criada',
+  REQUEST_UPDATED: 'Solicitação alterada',
+  REQUEST_STATUS_CHANGED: 'Situação da solicitação alterada',
+  COMPLEMENT_REQUESTED: 'Complementação solicitada',
+  PAYMENT_RECORDED: 'Pagamento registrado',
+  VOTING_OPENED: 'Votação aberta',
+  VOTE_CAST: 'Voto registrado',
+  VOTING_TIED: 'Votação empatada',
+  TIE_BREAK_CAST: 'Desempate registrado',
+  VOTING_CLOSED: 'Votação encerrada',
+  VOTING_CANCELED: 'Votação cancelada',
+  VOTING_COMMENT_ADDED: 'Comentário na votação',
+  REPORT_GENERATED: 'Relatório gerado',
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  User: 'Usuário',
+  RoleAssignment: 'Atribuição de perfil',
+  Budget: 'Orçamento',
+  ApprovalLimit: 'Limite de aprovação',
+  ExpenseCategory: 'Categoria',
+  Request: 'Solicitação',
+  Payment: 'Pagamento',
+  Voting: 'Votação',
+  AnnualReport: 'Relatório anual',
 };
 
 function formatDateTime(value: string) {
@@ -172,7 +203,7 @@ export function AuditPage() {
         ) : query.isError ? (
           <div className="px-5 py-12 text-center">
             <p className="font-semibold text-red-700">Não foi possível carregar o histórico.</p>
-            <p className="mt-1 text-sm text-slate-500">Verifique a conexão com a API e sua permissão de auditoria.</p>
+            <p className="mt-1 text-sm text-slate-500">Verifique a conexão e tente novamente.</p>
             <Button variant="outline" className="mt-4" onClick={() => void query.refetch()}>Tentar novamente</Button>
           </div>
         ) : !query.data?.items.length ? (
@@ -203,7 +234,7 @@ export function AuditPage() {
                       <span className="text-sm font-semibold">{ACTION_LABELS[log.action] ?? log.action}</span>
                       <p className="text-xs text-slate-500">{log.action}</p>
                     </TableCell>
-                    <TableCell className="text-sm">{log.entityType} #{log.entityId}</TableCell>
+                    <TableCell className="text-sm">{ENTITY_LABELS[log.entityType] ?? log.entityType} #{log.entityId}</TableCell>
                     <TableCell className="text-right">
                       <Button type="button" size="sm" variant="outline" onClick={() => setSelected(log)}>
                         <Eye className="h-4 w-4" /> Ver
@@ -232,15 +263,15 @@ export function AuditPage() {
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Detalhes do registro #{selected?.id}</DialogTitle>
-            <DialogDescription>Histórico registrado automaticamente pelo backend.</DialogDescription>
+            <DialogDescription>Registro feito automaticamente pelo sistema.</DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-4 text-sm">
               <div className="grid gap-2 sm:grid-cols-2">
                 <p><strong>Data:</strong> {formatDateTime(selected.occurredAt)}</p>
                 <p><strong>Responsável:</strong> {actorLabel(selected)}</p>
-                <p><strong>Ação:</strong> {selected.action}</p>
-                <p><strong>Entidade:</strong> {selected.entityType} #{selected.entityId}</p>
+                <p><strong>Ação:</strong> {ACTION_LABELS[selected.action] ?? selected.action}</p>
+                <p><strong>Entidade:</strong> {ENTITY_LABELS[selected.entityType] ?? selected.entityType} #{selected.entityId}</p>
               </div>
               {selected.justification && <p><strong>Justificativa:</strong> {selected.justification}</p>}
               <div className="grid min-w-0 gap-4 sm:grid-cols-2">

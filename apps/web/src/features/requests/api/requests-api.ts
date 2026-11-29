@@ -8,9 +8,28 @@ import type {
   UpdateRequestPayload,
 } from '@/types';
 
-/** Obtém a lista paginada de solicitações do usuário (`GET /api/requests`) */
-export function fetchRequests(): Promise<RequestsListResponse> {
-  return apiClient.get<RequestsListResponse>('/api/requests?page=1&pageSize=100');
+/**
+ * Obtém as solicitações do próprio usuário (`GET /api/requests`).
+ * O `requesterId` é necessário porque quem tem `requests:readAll` (chefe) receberia as do departamento inteiro.
+ */
+export function fetchRequests(requesterId: number): Promise<RequestsListResponse> {
+  return apiClient.get<RequestsListResponse>(
+    `/api/requests?page=1&pageSize=100&requesterId=${requesterId}`,
+  );
+}
+
+/** Limite vigente do próprio solicitante: acumulado na janela móvel e saldo restante (null sem limite). */
+export interface MyApprovalLimit {
+  limit: string;
+  periodMonths: number;
+  periodStart: string;
+  periodEnd: string;
+  accumulated: string;
+  remaining: string;
+}
+
+export function fetchMyApprovalLimit(): Promise<MyApprovalLimit | null> {
+  return apiClient.get<MyApprovalLimit | null>('/api/approval-limits/me');
 }
 
 /** Cria uma nova solicitação financeira (`POST /api/requests`) */

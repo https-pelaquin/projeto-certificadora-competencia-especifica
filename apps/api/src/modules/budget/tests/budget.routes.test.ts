@@ -179,6 +179,22 @@ describe("limite de aprovação", () => {
         expect(list.body[0].validUntil).toBeNull();
     });
 
+    it("o solicitante consulta o próprio limite; sem limite vigente vem null", async () => {
+        const { agent: headAgent } = await as("HEAD");
+        const { agent: profAgent } = await as("PROFESSOR");
+
+        const none = await profAgent.get("/api/approval-limits/me");
+        expect(none.status).toBe(200);
+        expect(none.body).toBeNull();
+
+        await headAgent.post("/api/approval-limits").send({ amount: "1000.00", periodMonths: 12 });
+        const res = await profAgent.get("/api/approval-limits/me");
+        expect(res.body).toMatchObject({ limit: "1000.00", periodMonths: 12, accumulated: "0.00", remaining: "1000.00" });
+
+        const { agent: finAgent } = await as("FINANCIAL_ADMIN");
+        expect((await finAgent.get("/api/approval-limits/me")).status).toBe(403);
+    });
+
     it("sem data, vale a partir de agora", async () => {
         const { agent } = await as("HEAD");
         const before = Date.now();

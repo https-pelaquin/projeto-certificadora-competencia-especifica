@@ -6,6 +6,7 @@ import {
   fetchDashboard,
 } from '@/features/analytics/dashboard-api'
 import type { AnalyticsRequestStatus } from '@/features/analytics/dashboard-api'
+import { formatCurrency } from '@/lib/utils'
 
 const statusLabels: Record<AnalyticsRequestStatus, string> = {
   AWAITING_VOTING: 'Aguardando votação',
@@ -21,19 +22,20 @@ const statusOptions = Object.entries(statusLabels) as Array<[
   AnalyticsRequestStatus,
   string,
 ]>
-const moneyFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
 // A conversão para number é apenas para exibição/desenho de gráficos.
 // Regras e saldos monetários são calculados exclusivamente no backend.
 const amountNumber = (value: string | number) => Number(value)
-const currency = (value: string | number) => moneyFormatter.format(amountNumber(value))
 const percent = (value: number) => `${value.toFixed(1).replace('.', ',')}%`
 const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm'
 const chartColors = ['#0f766e', '#d69b39', '#4e88c7', '#8b5ec7', '#65b2a0']
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: 5 }, (_, index) => currentYear - index)
+const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+// A API envia o mês como "2026-10"; exibido como "out/2026".
+const monthLabel = (value: string) => {
+  const [year, month] = value.split('-')
+  return `${monthNames[Number(month) - 1] ?? month}/${year}`
+}
 
 type ChartRow = { label: string; amount: number; suffix?: string }
 
@@ -62,13 +64,13 @@ function HorizontalChart({
               <div className="mb-2 flex items-baseline justify-between gap-2 text-sm">
                 <span className="font-medium">{row.label}</span>
                 <strong className="whitespace-nowrap">
-                  {row.suffix ?? (valuesAreCurrency ? currency(row.amount) : String(row.amount))}
+                  {row.suffix ?? (valuesAreCurrency ? formatCurrency(row.amount) : String(row.amount))}
                 </strong>
               </div>
               <div
                 className="h-3.5 overflow-hidden rounded-full bg-[#eaf0ef]"
                 role="img"
-                aria-label={`${row.label}: ${row.suffix ?? (valuesAreCurrency ? currency(row.amount) : row.amount)}`}
+                aria-label={`${row.label}: ${row.suffix ?? (valuesAreCurrency ? formatCurrency(row.amount) : row.amount)}`}
               >
                 <div
                   className="h-full rounded-full transition-all"
@@ -112,7 +114,7 @@ function BudgetDonut({
         <div
           className="relative mx-auto aspect-square w-48 max-w-full shrink-0"
           role="img"
-          aria-label={segments.map((segment) => `${segment.label}: ${currency(segment.amount)}`).join('; ')}
+          aria-label={segments.map((segment) => `${segment.label}: ${formatCurrency(segment.amount)}`).join('; ')}
         >
           <svg viewBox="0 0 220 220" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="110" cy="110" r="78" fill="none" stroke="#edf2f1" strokeWidth="26" />
@@ -139,7 +141,7 @@ function BudgetDonut({
           <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
             <span className="text-[11px] text-slate-500">Orçamento total</span>
             <strong className="mt-1 whitespace-nowrap text-[16px] font-bold tracking-tight text-slate-900">
-              {currency(total)}
+              {formatCurrency(total)}
             </strong>
           </div>
         </div>
@@ -155,7 +157,7 @@ function BudgetDonut({
                   {percent(total ? (segment.amount / total) * 100 : 0)} do orçamento
                 </span>
                 <strong className="whitespace-nowrap text-sm tabular-nums text-slate-900">
-                  {currency(segment.amount)}
+                  {formatCurrency(segment.amount)}
                 </strong>
               </div>
             </li>
@@ -219,9 +221,6 @@ export default function AnalyticsDashboard() {
           <p className="mt-2 text-sm text-slate-500">Acompanhe a execução orçamentária e as solicitações</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800">
-            Dados da API
-          </span>
           <button
             type="button"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50"
@@ -298,7 +297,7 @@ export default function AnalyticsDashboard() {
         </div>
         <p className="mt-4 text-xs text-slate-500">
           Ano altera todos os indicadores. Finalidade e situação filtram apenas a tabela de solicitações;
-          os gráficos mostram os totais oficiais do ano retornados pela API.
+          os gráficos mostram os totais do ano.
         </p>
         {categoriesQuery.isError && (
           <p className="mt-2 text-xs text-amber-800" role="status">
@@ -313,7 +312,7 @@ export default function AnalyticsDashboard() {
         <section className={card} role="alert">
           <h2 className="text-xl font-bold">Não foi possível carregar o orçamento de {year}</h2>
           <p className="mt-2 text-sm text-slate-500">
-            {dashboardQuery.error instanceof Error ? dashboardQuery.error.message : 'Verifique a API e tente novamente.'}
+            {dashboardQuery.error instanceof Error ? dashboardQuery.error.message : 'Verifique a conexão e tente novamente.'}
           </p>
           <button className="mt-4 rounded-lg bg-[#164E3F] px-4 py-2 text-sm font-semibold text-white" onClick={() => void dashboardQuery.refetch()}>
             Tentar novamente
@@ -328,7 +327,7 @@ export default function AnalyticsDashboard() {
                   <h2 className="text-sm font-semibold text-slate-500">{metric.label}</h2>
                   <span className="size-3 rounded-full" style={{ backgroundColor: metric.color }} />
                 </div>
-                <p className="mt-3 break-words text-2xl font-bold tracking-tight">{currency(metric.value)}</p>
+                <p className="mt-3 break-words text-2xl font-bold tracking-tight">{formatCurrency(metric.value)}</p>
                 <p className="mt-2 text-xs text-slate-500">{metric.detail}</p>
               </article>
             ))}
@@ -338,7 +337,7 @@ export default function AnalyticsDashboard() {
             <HorizontalChart
               title="Pagamentos concluídos por mês"
               description="Valores realizados durante o exercício"
-              rows={data.byMonth.map((month) => ({ label: month.month, amount: amountNumber(month.paid) }))}
+              rows={data.byMonth.map((month) => ({ label: monthLabel(month.month), amount: amountNumber(month.paid) }))}
             />
             <HorizontalChart
               title="Solicitações por finalidade"
@@ -362,7 +361,7 @@ export default function AnalyticsDashboard() {
               <p className="mt-3 text-sm text-slate-500">Carregando solicitações...</p>
             ) : requestsQuery.isError ? (
               <div role="alert" className="mt-3 text-sm text-rose-700">
-                Não foi possível carregar a tabela. Verifique a conexão com a API.
+                Não foi possível carregar a tabela. Verifique a conexão.
                 <button className="ml-3 underline" onClick={() => void requestsQuery.refetch()}>Tentar novamente</button>
               </div>
             ) : requests.length === 0 ? (
@@ -387,7 +386,7 @@ export default function AnalyticsDashboard() {
                           <td className="p-3">{request.requester.name}</td>
                           <td className="p-3">{request.category.name}</td>
                           <td className="p-3">{statusLabels[request.status] ?? request.status}</td>
-                          <td className="p-3 text-right">{currency(request.amount)}</td>
+                          <td className="p-3 text-right">{formatCurrency(request.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -420,8 +419,7 @@ export default function AnalyticsDashboard() {
         </>
       ) : null}
       <p className="pb-5 text-xs text-slate-500">
-        Os valores do orçamento são fornecidos pelo backend. Atualize os dados após
-        registrar novas solicitações, provisionamentos ou pagamentos.
+        Use «Atualizar dados» após registrar novas solicitações, provisionamentos ou pagamentos.
       </p>
     </div>
   )

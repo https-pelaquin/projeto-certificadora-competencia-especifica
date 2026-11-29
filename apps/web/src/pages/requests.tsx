@@ -66,7 +66,7 @@ export function RequestsPage() {
     data: requestsResponse,
     isLoading,
     isError,
-  } = useRequests();
+  } = useRequests(user ? Number(user.id) : undefined);
 
   const { data: categories = [] } = useCategories();
 

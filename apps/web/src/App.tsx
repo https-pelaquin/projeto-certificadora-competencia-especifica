@@ -44,8 +44,9 @@ function ApiInterceptorBridge() {
 }
 
 function HomeRedirect() {
-  const { activeRoles, isLoading } = useAuth();
+  const { activeRoles, isAuthenticated, isLoading } = useAuth();
   if (isLoading) return null;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return <Navigate to={getHomePath(activeRoles)} replace />;
 }
 

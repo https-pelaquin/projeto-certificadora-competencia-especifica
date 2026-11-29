@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
+import { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "../../../shared/prisma";
 import { resetDatabase } from "../../../test/db";
 import { record } from "../audit.service";
@@ -21,6 +22,16 @@ it("grava ator, entidade e valores sem campos secretos", async () => {
     expect(log.entityId).toBe(String(user.id));
     expect(log.before).not.toHaveProperty("passwordHash");
     expect(log.after).toMatchObject({ name: "Ana B." });
+});
+
+it("grava dinheiro com 2 casas, como a API devolve", async () => {
+    const log = await record(prisma, system, {
+        action: "PAYMENT_RECORDED",
+        entityType: "Payment",
+        entityId: 1,
+        after: { paidAmount: new Prisma.Decimal("1100"), balance: { total: new Prisma.Decimal("14500.5") } },
+    });
+    expect(log.after).toEqual({ paidAmount: "1100.00", balance: { total: "14500.50" } });
 });
 
 it("falha na transação desfaz a auditoria junto", async () => {

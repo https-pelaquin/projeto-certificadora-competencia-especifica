@@ -130,12 +130,13 @@ export function RequestDetailPage() {
   const hasCancelAny = hasPermission('requests:cancelAny');
   const canCancel = !TERMINAL_STATUSES.has(request.status) && (isOwner || hasCancelAny);
   const requiresCancelJustification = hasCancelAny && !isOwner;
-  const hasActions = canRequestComplement || canOpenVoting || canProvision || canPay || canCancel;
+  const votingId = request.voting?.id;
+  const hasActions = Boolean(votingId) || canRequestComplement || canOpenVoting || canProvision || canPay || canCancel;
 
   return (
     <div className="space-y-5" data-testid="request-detail-page">
-      <Button variant="ghost" className="-ml-2 text-slate-600" onClick={() => navigate('/solicitacoes')}>
-        <ArrowLeft /> Voltar às solicitações
+      <Button variant="ghost" className="-ml-2 text-slate-600" onClick={handleGoBack}>
+        <ArrowLeft /> Voltar
       </Button>
 
       <header className="overflow-hidden rounded-2xl bg-[#123E34] text-white shadow-sm">
@@ -157,6 +158,7 @@ export function RequestDetailPage() {
       {hasActions && (
         <Card className="border-emerald-200 bg-emerald-50/40 shadow-xs">
           <CardContent className="flex flex-wrap gap-2">
+            {votingId && <Button variant="outline" onClick={() => navigate(`/deliberacoes/${votingId}`)}><Vote /> Ver votação</Button>}
             {canRequestComplement && <Button variant="outline" onClick={() => setComplementOpen(true)}><MessageSquareMore /> Solicitar complemento</Button>}
             {canOpenVoting && <Button onClick={() => setVotingOpen(true)} className="bg-[#164E3F] text-white hover:bg-[#0F382C]"><Vote /> Abrir votação</Button>}
             {canProvision && <Button onClick={() => setProvisionOpen(true)} className="bg-[#164E3F] text-white hover:bg-[#0F382C]"><WalletCards /> Provisionar</Button>}
@@ -167,7 +169,7 @@ export function RequestDetailPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-3">
-        <main className="space-y-5 lg:col-span-2">
+        <div className="space-y-5 lg:col-span-2">
           <Card className="border-slate-200 bg-white shadow-xs">
             <CardHeader className="border-b border-slate-100"><CardTitle className="flex items-center gap-2"><Banknote className="h-5 w-5 text-emerald-700" /> Valores</CardTitle></CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-3">
@@ -193,7 +195,8 @@ export function RequestDetailPage() {
                       <p className="mt-1 text-xs text-slate-500">{event.actor?.name ?? 'Sistema'}</p>
                       {(event.fromStatus || event.toStatus) && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                          <TimelineStatus status={event.fromStatus} /><span aria-hidden>→</span><TimelineStatus status={event.toStatus} />
+                          {event.fromStatus && <><TimelineStatus status={event.fromStatus} /><span aria-hidden>→</span></>}
+                          <TimelineStatus status={event.toStatus} />
                         </div>
                       )}
                       {event.justification && <p className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">{event.justification}</p>}
@@ -218,7 +221,7 @@ export function RequestDetailPage() {
               )) : <p className="py-5 text-center text-sm text-slate-500">Nenhuma complementação solicitada.</p>}
             </CardContent>
           </Card>
-        </main>
+        </div>
 
         <aside className="space-y-5">
           <Card className="border-slate-200 bg-white shadow-xs">

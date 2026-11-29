@@ -142,6 +142,9 @@ export function RequestModal({
         id: request.id,
         payload: {
           description: data.description,
+          ...(data.categoryId && data.categoryId !== request.category.id
+            ? { categoryId: data.categoryId }
+            : {}),
           ...(!lockedAmount && data.amount
             ? { amount: moneyToApi(data.amount) }
             : {}),
@@ -179,7 +182,7 @@ export function RequestModal({
           <DialogDescription className="text-slate-500">
             {isEditing
               ? lockedAmount
-                ? 'Após aprovação, o valor da solicitação está travado. Apenas o texto pode ser editado.'
+                ? 'Nesta etapa (em votação, aguardando saldo ou aprovada) o valor fica travado. Descrição e categoria ainda podem ser editadas.'
                 : 'Atualize os dados e justificativa da solicitação financeira.'
               : 'Preencha os campos abaixo com as informações da despesa para encaminhar para votação/análise.'}
           </DialogDescription>
@@ -196,9 +199,9 @@ export function RequestModal({
                 <Select
                   value={field.value ? String(field.value) : ''}
                   onValueChange={(val) => val && field.onChange(Number(val))}
-                  disabled={isEditing || isLoadingCategories}
+                  disabled={isLoadingCategories}
                 >
-                  <SelectTrigger data-testid="select-category" className="w-full bg-white">
+                  <SelectTrigger aria-label="Categoria de despesa" data-testid="select-category" className="w-full bg-white">
                     <SelectValue>
                       {(val: string | null) => {
                         if (!val) {
@@ -243,12 +246,13 @@ export function RequestModal({
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"
                 >
                   <Lock className="h-3 w-3" />
-                  Travado (Solicitação Aprovada)
+                  Valor travado nesta etapa
                 </span>
               )}
             </div>
             {lockedAmount ? (
               <CurrencyInput
+                aria-label="Valor do pedido (R$)"
                 data-testid="input-amount"
                 value={formattedLockedAmount}
                 onValueChange={() => {}}
@@ -262,6 +266,7 @@ export function RequestModal({
                 control={control}
                 render={({ field }) => (
                   <CurrencyInput
+                    aria-label="Valor do pedido (R$)"
                     data-testid="input-amount"
                     value={field.value ?? ''}
                     onValueChange={field.onChange}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
@@ -5,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { ConfirmDialog } from '@/components/shared';
 import { CurrencyInput } from '@/components/shared/currency-input';
 import {
   Dialog,
@@ -38,6 +40,9 @@ import {
 
 const currentYear = new Date().getFullYear();
 
+const moneyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatMoney = (value: string) => moneyFormatter.format(Number(moneyToApi(value)));
+
 interface OpenDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -49,19 +54,27 @@ function FieldError({ message }: { message?: string }) {
 
 export function BudgetDialog({ open, onOpenChange }: OpenDialogProps) {
   const mutation = useCreateBudget();
+  const [pending, setPending] = useState<BudgetFormValues | null>(null);
   const form = useForm<BudgetFormValues>({
     resolver: zodResolver(budgetSchema),
     defaultValues: { year: currentYear, initialAmount: '' },
   });
 
-  const submit = form.handleSubmit(async (values) => {
-    await mutation.mutateAsync({
-      year: values.year,
-      initialAmount: moneyToApi(values.initialAmount),
-    });
-    form.reset({ year: currentYear, initialAmount: '' });
-    onOpenChange(false);
-  });
+  const submit = form.handleSubmit((values) => setPending(values));
+
+  const confirm = () => {
+    if (!pending) return;
+    mutation.mutate(
+      { year: pending.year, initialAmount: moneyToApi(pending.initialAmount) },
+      {
+        onSuccess: () => {
+          setPending(null);
+          form.reset({ year: currentYear, initialAmount: '' });
+          onOpenChange(false);
+        },
+      },
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -95,6 +108,15 @@ export function BudgetDialog({ open, onOpenChange }: OpenDialogProps) {
             Criar orçamento
           </Button>
         </DialogFooter>
+        <ConfirmDialog
+          open={pending !== null}
+          onOpenChange={(nextOpen) => !nextOpen && setPending(null)}
+          title={`Criar o orçamento de ${pending?.year ?? ''}?`}
+          description={pending ? `O exercício será aberto com ${formatMoney(pending.initialAmount)} disponíveis.` : ''}
+          confirmLabel="Criar orçamento"
+          onConfirm={confirm}
+          isLoading={mutation.isPending}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -106,20 +128,31 @@ export function AdjustmentDialog({
   budgetId,
 }: OpenDialogProps & { budgetId: number | null }) {
   const mutation = useAdjustBudget();
+  const [pending, setPending] = useState<BudgetAdjustmentFormValues | null>(null);
   const form = useForm<BudgetAdjustmentFormValues>({
     resolver: zodResolver(budgetAdjustmentSchema),
     defaultValues: { type: 'ADJUSTMENT_IN', amount: '', justification: '' },
   });
 
-  const submit = form.handleSubmit(async (values) => {
-    if (budgetId === null) return;
-    await mutation.mutateAsync({
-      id: budgetId,
-      payload: { ...values, amount: moneyToApi(values.amount), justification: values.justification.trim() },
-    });
-    form.reset();
-    onOpenChange(false);
-  });
+  const submit = form.handleSubmit((values) => setPending(values));
+
+  const confirm = () => {
+    if (!pending || budgetId === null) return;
+    mutation.mutate(
+      {
+        id: budgetId,
+        payload: { ...pending, amount: moneyToApi(pending.amount), justification: pending.justification.trim() },
+      },
+      {
+        onSuccess: () => {
+          setPending(null);
+          form.reset();
+          onOpenChange(false);
+        },
+      },
+    );
+  };
+  const isOutgoing = pending?.type === 'ADJUSTMENT_OUT';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -135,7 +168,7 @@ export function AdjustmentDialog({
               control={form.control}
               name="type"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={(value) => value && field.onChange(value)}>
+                <Select items={{ ADJUSTMENT_IN: 'Entrada', ADJUSTMENT_OUT: 'Saída' }} value={field.value} onValueChange={(value) => value && field.onChange(value)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ADJUSTMENT_IN">Entrada</SelectItem>
@@ -167,6 +200,16 @@ export function AdjustmentDialog({
             Registrar ajuste
           </Button>
         </DialogFooter>
+        <ConfirmDialog
+          open={pending !== null}
+          onOpenChange={(nextOpen) => !nextOpen && setPending(null)}
+          title={isOutgoing ? 'Registrar saída do orçamento?' : 'Registrar entrada no orçamento?'}
+          description={pending ? `${isOutgoing ? 'Serão retirados' : 'Serão acrescentados'} ${formatMoney(pending.amount)} ${isOutgoing ? 'do' : 'ao'} saldo disponível. O lançamento fica no histórico e não pode ser apagado.` : ''}
+          confirmLabel={isOutgoing ? 'Confirmar saída' : 'Confirmar entrada'}
+          variant={isOutgoing ? 'destructive' : 'default'}
+          onConfirm={confirm}
+          isLoading={mutation.isPending}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -174,22 +217,33 @@ export function AdjustmentDialog({
 
 export function ApprovalLimitDialog({ open, onOpenChange }: OpenDialogProps) {
   const mutation = useCreateApprovalLimit();
+  const [pending, setPending] = useState<ApprovalLimitFormValues | null>(null);
   const form = useForm<ApprovalLimitFormValues>({
     resolver: zodResolver(approvalLimitSchema),
     defaultValues: { amount: '', periodMonths: 6, validFrom: '' },
   });
 
-  const submit = form.handleSubmit(async (values) => {
-    await mutation.mutateAsync({
-      amount: moneyToApi(values.amount),
-      periodMonths: values.periodMonths,
-      ...(values.validFrom
-        ? { validFrom: new Date(`${values.validFrom}T00:00:00`).toISOString() }
-        : {}),
-    });
-    form.reset();
-    onOpenChange(false);
-  });
+  const submit = form.handleSubmit((values) => setPending(values));
+
+  const confirm = () => {
+    if (!pending) return;
+    mutation.mutate(
+      {
+        amount: moneyToApi(pending.amount),
+        periodMonths: pending.periodMonths,
+        ...(pending.validFrom
+          ? { validFrom: new Date(`${pending.validFrom}T00:00:00`).toISOString() }
+          : {}),
+      },
+      {
+        onSuccess: () => {
+          setPending(null);
+          form.reset();
+          onOpenChange(false);
+        },
+      },
+    );
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -224,6 +278,15 @@ export function ApprovalLimitDialog({ open, onOpenChange }: OpenDialogProps) {
             Criar limite
           </Button>
         </DialogFooter>
+        <ConfirmDialog
+          open={pending !== null}
+          onOpenChange={(nextOpen) => !nextOpen && setPending(null)}
+          title="Criar novo limite de aprovação?"
+          description={pending ? `O limite de ${formatMoney(pending.amount)} a cada ${pending.periodMonths} ${pending.periodMonths === 1 ? 'mês' : 'meses'} passa a valer ${pending.validFrom ? `em ${new Date(`${pending.validFrom}T00:00:00`).toLocaleDateString('pt-BR')}` : 'imediatamente'} e encerra a vigência do limite anterior.` : ''}
+          confirmLabel="Criar limite"
+          onConfirm={confirm}
+          isLoading={mutation.isPending}
+        />
       </DialogContent>
     </Dialog>
   );

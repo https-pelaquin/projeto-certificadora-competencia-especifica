@@ -4,7 +4,7 @@ import { createApp } from "../../../app";
 import { prisma } from "../../../shared/prisma";
 import { resetDatabase } from "../../../test/db";
 import { addMonths } from "../../../shared/dates";
-import { createUser, loginAs } from "../../../test/factories";
+import { DAY, createUser, loginAs } from "../../../test/factories";
 import { assignRole } from "../users.service";
 
 const app = createApp();
@@ -98,13 +98,24 @@ describe("perfis com vigência", () => {
         expect((await agent.post(`/api/users/${prof.id}/roles`).send({ role: "HEAD" })).status).toBe(409);
 
         const headAssignment = await prisma.roleAssignment.findFirstOrThrow({ where: { userId: head.id, role: "HEAD" } });
-        expect((await agent.post(`/api/users/${head.id}/roles/${headAssignment.id}/end`).send({})).status).toBe(200);
-        // O antigo chefe perde as permissões na hora.
-        expect((await agent.get("/api/users")).status).toBe(403);
+        // Encerrar a própria chefia na hora deixaria o sistema sem administrador.
+        expect((await agent.post(`/api/users/${head.id}/roles/${headAssignment.id}/end`).send({})).status).toBe(422);
 
-        const user = await assignRole({ type: "SYSTEM", job: "test" }, prof.id, { role: "HEAD" });
-        const term = user.roleAssignments.find((a) => a.role === "HEAD")!;
-        expect(term.endsAt!.getTime()).toBe(addMonths(term.startsAt, 24).getTime());
+        // Com data futura, o chefe segue no cargo e nomeia o sucessor a partir dela.
+        const handover = new Date(Date.now() + 7 * DAY);
+        const ended = await agent.post(`/api/users/${head.id}/roles/${headAssignment.id}/end`).send({ endsAt: handover.toISOString() });
+        expect(ended.status).toBe(200);
+        expect((await agent.get("/api/users")).status).toBe(200);
+
+        const successor = await agent.post(`/api/users/${prof.id}/roles`).send({ role: "HEAD", startsAt: handover.toISOString() });
+        expect(successor.status).toBe(201);
+        const term = successor.body.roleAssignments.find((a: { role: string }) => a.role === "HEAD");
+        expect(new Date(term.endsAt).getTime()).toBe(addMonths(new Date(term.startsAt), 24).getTime());
+
+        // Fora do próprio mandato, o encerramento imediato continua permitido.
+        const user = await assignRole({ type: "SYSTEM", job: "test" }, prof.id, { role: "COUNCIL_MEMBER" });
+        const council = user.roleAssignments.find((a) => a.role === "COUNCIL_MEMBER")!;
+        expect((await agent.post(`/api/users/${prof.id}/roles/${council.id}/end`).send({})).status).toBe(200);
     });
 
     it("atribui e encerra conselheiro; histórico preservado", async () => {
@@ -129,6 +140,13 @@ describe("perfis com vigência", () => {
         const other = await createUser();
         await expect(prisma.roleAssignment.create({ data: { userId: other.id, role: "HEAD", startsAt: new Date() } }))
             .rejects.toThrow(/RoleAssignment_single_head/);
+    });
+
+    it("início retroativo responde 422", async () => {
+        const { agent } = await headAgent();
+        const prof = await createUser();
+        const res = await agent.post(`/api/users/${prof.id}/roles`).send({ role: "FINANCIAL_ADMIN", startsAt: "2020-01-01T00:00:00Z" });
+        expect(res.status).toBe(422);
     });
 
     it("fim antes do início responde 422", async () => {

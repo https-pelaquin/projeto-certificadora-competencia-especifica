@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { EmptyState, TableSkeleton } from '@/components/shared';
+import { ConfirmDialog, EmptyState, TableSkeleton } from '@/components/shared';
 import { useAuth } from '@/hooks/use-auth';
 import { categorySchema, type CategoryFormValues } from '@/schemas/finance.schema';
 import { useCategories, useCreateCategory, useUpdateCategory } from '@/features/finance';
@@ -33,6 +33,7 @@ export function CategoriesPage() {
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ExpenseCategory | null>(null);
+  const [toInactivate, setToInactivate] = useState<ExpenseCategory | null>(null);
   const { hasPermission } = useAuth();
   const canManage = hasPermission('categories:manage');
   const categoriesQuery = useCategories();
@@ -111,7 +112,7 @@ export function CategoriesPage() {
                       <TableCell className="pr-6 text-right">
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="ghost" onClick={() => openEdit(category)} disabled={pending}><Pencil />Editar</Button>
-                          <Button size="sm" variant={category.active ? 'destructive' : 'outline'} onClick={() => void toggleStatus(category)} disabled={pending}>{category.active ? 'Inativar' : 'Ativar'}</Button>
+                          <Button size="sm" variant={category.active ? 'destructive' : 'outline'} onClick={() => (category.active ? setToInactivate(category) : void toggleStatus(category))} disabled={pending}>{category.active ? 'Inativar' : 'Ativar'}</Button>
                         </div>
                       </TableCell>
                     )}
@@ -137,6 +138,17 @@ export function CategoriesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={toInactivate !== null}
+        onOpenChange={(nextOpen) => !nextOpen && setToInactivate(null)}
+        title={`Inativar a categoria "${toInactivate?.name ?? ''}"?`}
+        description="Categorias inativas não podem ser escolhidas em novas solicitações. As solicitações já registradas não são alteradas."
+        confirmLabel="Inativar"
+        variant="destructive"
+        onConfirm={() => toInactivate && updateMutation.mutate({ id: toInactivate.id, payload: { active: false } }, { onSuccess: () => setToInactivate(null) })}
+        isLoading={updateMutation.isPending}
+      />
     </div>
   );
 }

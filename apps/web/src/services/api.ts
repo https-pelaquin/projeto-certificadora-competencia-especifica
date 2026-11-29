@@ -48,8 +48,10 @@ export async function fetchCurrentSession(): Promise<AuthSessionResponse> {
 export async function loginWithCredentials(
   payload: LoginPayload,
 ): Promise<LoginResponse> {
+  // A tela de login já mostra o erro no formulário; o toast global de 401 diria "Sessão expirada".
   await apiClient.post<void>('/api/auth/login', payload, {
     skipAuthRedirect: true,
+    skipErrorToast: true,
   });
   const session = await fetchCurrentSession();
   return { user: session.user! };

@@ -11,15 +11,20 @@ import {
 } from '@/components/ui/card';
 import { StatusBadge, TableSkeleton } from '@/components/shared';
 import { RequestsOverviewCards } from '@/features/requests/components/requests-overview-cards';
-import { useRequests } from '@/features/requests/api';
+import { useMyApprovalLimit, useRequests } from '@/features/requests/api';
 import { RequestModal } from '@/features/solicitations/request-modal';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { useAuth } from '@/hooks/use-auth';
 
 export function OverviewPage() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { data: requestsResponse, isLoading, isError } = useRequests();
+  const { user } = useAuth();
+  const { data: requestsResponse, isLoading, isError } = useRequests(
+    user ? Number(user.id) : undefined,
+  );
+  const { data: myLimit } = useMyApprovalLimit();
 
   const allRequests = useMemo(
     () => requestsResponse?.items ?? [],
@@ -63,6 +68,7 @@ export function OverviewPage() {
 
       {/* Cards de Limite Acumulado e Distribuição */}
       <RequestsOverviewCards
+        limit={myLimit}
         requests={allRequests}
         total={requestsResponse?.total}
         isLoading={isLoading}
@@ -97,6 +103,10 @@ export function OverviewPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <TableSkeleton rows={4} columns={4} />
+          ) : isError ? (
+            <div role="alert" className="p-6 text-center text-xs text-red-700">
+              Não foi possível carregar as solicitações. Tente novamente em instantes.
+            </div>
           ) : recentRequests.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-500">
               Nenhuma solicitação cadastrada até o momento.

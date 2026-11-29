@@ -163,7 +163,7 @@ Padrão de cada módulo (`modules/<domínio>/`):
 Regras:
 - sessão no PostgreSQL (tabela `session`), 8 h por inatividade, id regenerado no login;
 - bcrypt com custo 12;
-- 10 tentativas falhas por IP a cada 15 min (depois, 429) e mensagem genérica de falha;
+- 10 tentativas falhas por IP a cada 15 min no login e na definição de senha (depois, 429 `TOO_MANY_REQUESTS`) e mensagem genérica de falha; "esqueci a senha" conta todas as chamadas, porque sempre responde 204;
 - tokens guardados só como SHA-256, de uso único. Definir a senha invalida os outros tokens abertos e derruba as sessões do usuário;
 - usuário e perfis vigentes são lidos do banco a cada requisição.
 
@@ -249,6 +249,7 @@ Fluxo e regras:
 | `GET /api/budgets/:id/ledger` | `budget:read` | Histórico de lançamentos, do mais recente ao mais antigo, com `page`/`pageSize` |
 | `GET /api/approval-limits` | `budget:read` | Limites, o de início mais recente primeiro |
 | `POST /api/approval-limits` | `limits:manage` | `{ amount, periodMonths, validFrom? }`: cadastra e encerra o anterior |
+| `GET /api/approval-limits/me` | `requests:create` | `{ limit, periodMonths, periodStart, periodEnd, accumulated, remaining }` do próprio solicitante; `null` sem limite vigente |
 
 Regras:
 
@@ -343,7 +344,7 @@ Para alterar o schema:
 - A autenticação é por cookie: use `credentials: "include"` no fetch. Em desenvolvimento, use o proxy do Vite para `/api` (mesma origem); o CORS aceita apenas `CORS_ORIGIN`.
 - Toda requisição com corpo deve enviar `Content-Type: application/json` (senão, 415).
 - Erros chegam como `{ error: { code, message, details? } }`, com `message` já em pt-BR. Códigos:
-  - `VALIDATION_ERROR` (400, com `details[{ path, message }]`);
+  - `VALIDATION_ERROR` (400, com `details[{ path, message }]`, mensagens em português), `INVALID_JSON` (400, corpo que não é JSON válido);
   - `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404);
   - `CONFLICT` (409), `BUSINESS_RULE` (422);
   - `UNSUPPORTED_MEDIA_TYPE` (415), `TOO_MANY_REQUESTS` (429);

@@ -8,6 +8,8 @@ import {
   ShieldOff,
   ShieldPlus,
   UserX,
+  UserCheck,
+  Send,
   AlertTriangle,
   Users as UsersIcon,
   Search,
@@ -49,6 +51,7 @@ import {
   useDeactivateUser,
   useEndProfileTenure,
   useInviteUser,
+  useResendInvite,
   useUsers,
 } from '@/features/users/api';
 import {
@@ -57,11 +60,22 @@ import {
   type AssignProfileFormData,
   type InviteUserFormData,
 } from '@/schemas';
+import { useAuth } from '@/hooks/use-auth';
 import { isTenureActive } from '@/lib/auth-rules';
 import { formatDate } from '@/lib/utils';
 import { ROLE_LABELS, type Role, type RoleAssignment, type User } from '@/types';
 
 type UserStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
+
+// Datas do formulário (YYYY-MM-DD) são interpretadas no fuso local: em UTC, a vigência
+// começaria às 21h do dia anterior em Brasília.
+const todayLocal = () => new Date().toLocaleDateString('en-CA');
+
+// Rótulos dos perfis para o Select do Base UI exibir o nome, e não o valor cru.
+const ROLE_ITEMS = (Object.entries(ROLE_LABELS) as [Role, string][]).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 export function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -74,13 +88,19 @@ export function UsersPage() {
     assignment: RoleAssignment;
   } | null>(null);
 
+  const { user: authUser } = useAuth();
   const { data: usersResponse, isLoading, isError } = useUsers();
   const inviteMutation = useInviteUser();
   const assignProfileMutation = useAssignProfile();
   const deactivateMutation = useDeactivateUser();
   const endTenureMutation = useEndProfileTenure();
+  const resendInviteMutation = useResendInvite();
 
   const users = useMemo(() => usersResponse ?? [], [usersResponse]);
+
+  // A API recusa desativar a si mesmo e encerrar a própria chefia sem data futura
+  // (o diálogo de encerramento não tem campo de data).
+  const isSelf = (target: User) => String(target.id) === authUser?.id;
 
   // Chefe de departamento com mandato vigente ativo (active === true e vigência dentro da janela)
   const currentActiveHead = useMemo(() => {
@@ -104,8 +124,8 @@ export function UsersPage() {
   );
 
   const assignSchema = useMemo(
-    () => createAssignProfileSchema(hasActiveHead),
-    [hasActiveHead],
+    () => createAssignProfileSchema(currentActiveHead?.assignment ?? null),
+    [currentActiveHead],
   );
 
   const inviteForm = useForm<InviteUserFormData>({
@@ -121,7 +141,7 @@ export function UsersPage() {
     resolver: zodResolver(assignSchema),
     defaultValues: {
       role: 'PROFESSOR',
-      startsAt: new Date().toISOString().split('T')[0],
+      startsAt: todayLocal(),
       endsAt: '',
     },
   });
@@ -131,7 +151,7 @@ export function UsersPage() {
       assignProfileMutation.reset();
       assignForm.reset({
         role: 'PROFESSOR',
-        startsAt: new Date().toISOString().split('T')[0],
+        startsAt: todayLocal(),
         endsAt: '',
       });
     }
@@ -166,9 +186,9 @@ export function UsersPage() {
     await assignProfileMutation.mutateAsync({
       userId: assignTargetUser.id,
       role: data.role,
-      startsAt: new Date(`${data.startsAt}T00:00:00Z`).toISOString(),
+      startsAt: new Date(`${data.startsAt}T00:00:00`).toISOString(),
       ...(data.endsAt
-        ? { endsAt: new Date(`${data.endsAt}T23:59:59Z`).toISOString() }
+        ? { endsAt: new Date(`${data.endsAt}T23:59:59`).toISOString() }
         : {}),
     });
     setAssignTargetUser(null);
@@ -234,7 +254,7 @@ export function UsersPage() {
                 </p>
               ) : (
                 <p className="text-xs text-amber-700 font-medium">
-                  Nenhum chefe com mandato vigente ativo no momento. É possível atribuir um novo titular HEAD.
+                  Nenhum chefe com mandato vigente ativo no momento. É possível atribuir um novo titular da Chefia.
                 </p>
               )}
             </div>
@@ -317,7 +337,7 @@ export function UsersPage() {
                   <TableHead className="text-xs font-bold pl-6">Nome Completo</TableHead>
                   <TableHead className="text-xs font-bold">E-mail Institucional</TableHead>
                   <TableHead className="text-xs font-bold">Status</TableHead>
-                  <TableHead className="text-xs font-bold">Perfis e Vigências (startsAt / endsAt)</TableHead>
+                  <TableHead className="text-xs font-bold">Perfis e vigências (início / término)</TableHead>
                   <TableHead className="text-xs font-bold text-right pr-6">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -351,6 +371,15 @@ export function UsersPage() {
                       >
                         {user.active ? 'Ativo' : 'Inativo'}
                       </Badge>
+                      {user.invitePending && (
+                        <Badge
+                          variant="outline"
+                          data-testid={`user-invite-pending-${user.id}`}
+                          className="ml-1 bg-amber-50 text-amber-800 border-amber-300 text-[11px]"
+                        >
+                          Convite pendente
+                        </Badge>
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -403,7 +432,12 @@ export function UsersPage() {
 
                         {user.active &&
                           user.roleAssignments
-                            .filter((p) => isTenureActive(p) && p.role !== 'PROFESSOR')
+                            .filter(
+                              (p) =>
+                                isTenureActive(p) &&
+                                p.role !== 'PROFESSOR' &&
+                                !(isSelf(user) && p.role === 'HEAD'),
+                            )
                             .map((p) => (
                               <Button
                                 key={p.id}
@@ -419,22 +453,47 @@ export function UsersPage() {
                               </Button>
                             ))}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={!user.active}
-                          data-testid={`btn-deactivate-user-${user.id}`}
-                          onClick={() => setDeactivateTarget(user)}
-                          className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          title={
-                            user.active
-                              ? 'Desativar usuário (active = false, sem exclusão)'
-                              : 'Usuário já desativado'
-                          }
-                        >
-                          <UserX className="h-3.5 w-3.5" />
-                          Desativar Usuário
-                        </Button>
+                        {user.active && user.invitePending && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={resendInviteMutation.isPending}
+                            data-testid={`btn-resend-invite-${user.id}`}
+                            onClick={() => resendInviteMutation.mutate(user.id)}
+                            className="h-8 text-xs text-slate-700 hover:bg-slate-100 gap-1 cursor-pointer disabled:opacity-40"
+                            title="Reenviar o e-mail de convite para definir a senha"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            Reenviar convite
+                          </Button>
+                        )}
+
+                        {isSelf(user) ? null : user.active ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-testid={`btn-deactivate-user-${user.id}`}
+                            onClick={() => setDeactivateTarget(user)}
+                            className="h-8 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 gap-1 cursor-pointer"
+                            title="Desativar usuário (fica inativo, sem exclusão)"
+                          >
+                            <UserX className="h-3.5 w-3.5" />
+                            Desativar Usuário
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={deactivateMutation.isPending}
+                            data-testid={`btn-reactivate-user-${user.id}`}
+                            onClick={() => deactivateMutation.mutate({ userId: user.id, active: true })}
+                            className="h-8 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 gap-1 cursor-pointer disabled:opacity-40"
+                            title="Reativar o acesso do usuário"
+                          >
+                            <UserCheck className="h-3.5 w-3.5" />
+                            Reativar usuário
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -497,13 +556,13 @@ export function UsersPage() {
                 name="role"
                 control={inviteForm.control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(val) => val && field.onChange(val as Role)}>
+                  <Select
+                    items={ROLE_ITEMS}
+                    value={field.value}
+                    onValueChange={(val) => val && field.onChange(val as Role)}
+                  >
                     <SelectTrigger data-testid="select-invite-role" className="w-full bg-slate-50">
-                      <SelectValue>
-                        {(val: string | null) =>
-                          val ? ROLE_LABELS[val as Role] ?? val : 'Selecione o papel'
-                        }
-                      </SelectValue>
+                      <SelectValue placeholder="Selecione o perfil" />
                     </SelectTrigger>
                     <SelectContent>
                       {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => {
@@ -535,10 +594,10 @@ export function UsersPage() {
                 >
                   <Lock className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900">
-                    <p className="font-bold">Seleção de Chefia (HEAD) bloqueada</p>
+                    <p className="font-bold">Seleção de Chefia bloqueada</p>
                     <p className="mt-0.5 text-amber-800">
                       O docente <span className="font-semibold">{currentActiveHead.user.name}</span> já possui mandato
-                      HEAD vigente. Encerre o mandato atual antes de atribuir uma nova chefia.
+                      de Chefia vigente. Encerre o mandato atual antes de atribuir uma nova chefia.
                     </p>
                   </div>
                 </div>
@@ -601,29 +660,25 @@ export function UsersPage() {
                 name="role"
                 control={assignForm.control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(val) => val && field.onChange(val as Role)}>
+                  <Select
+                    items={ROLE_ITEMS}
+                    value={field.value}
+                    onValueChange={(val) => val && field.onChange(val as Role)}
+                  >
                     <SelectTrigger data-testid="select-assign-role" className="w-full bg-slate-50">
-                      <SelectValue>
-                        {(val: string | null) =>
-                          val ? ROLE_LABELS[val as Role] ?? val : 'Selecione o papel'
-                        }
-                      </SelectValue>
+                      <SelectValue placeholder="Selecione o perfil" />
                     </SelectTrigger>
                     <SelectContent>
-                      {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => {
-                        const isHeadDisabled = k === 'HEAD' && hasActiveHead;
-                        return (
-                          <SelectItem
-                            key={k}
-                            value={k}
-                            disabled={isHeadDisabled}
-                            data-testid={`select-assign-role-option-${k}`}
-                            className="text-xs"
-                          >
-                            {isHeadDisabled ? `${label} (Bloqueado: chefe vigente)` : label}
-                          </SelectItem>
-                        );
-                      })}
+                      {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => (
+                        <SelectItem
+                          key={k}
+                          value={k}
+                          data-testid={`select-assign-role-option-${k}`}
+                          className="text-xs"
+                        >
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -639,10 +694,13 @@ export function UsersPage() {
                 >
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900">
-                    <p className="font-bold">Papel HEAD indisponível</p>
+                    <p className="font-bold">Chefia com mandato vigente</p>
                     <p className="mt-0.5 text-amber-800">
-                      Já existe chefe com mandato vigente ({currentActiveHead.user.name}). Encerre a vigência atual
-                      para liberar a atribuição de Chefia.
+                      {currentActiveHead.user.name} é o chefe atual
+                      {currentActiveHead.assignment.endsAt
+                        ? ` até ${formatDate(currentActiveHead.assignment.endsAt)}`
+                        : ', sem data de término'}
+                      . Para nomear o sucessor na Chefia, informe um início a partir do fim desse mandato.
                     </p>
                   </div>
                 </div>
@@ -652,12 +710,13 @@ export function UsersPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="assign-starts-at" className="text-xs font-semibold text-slate-700">
-                  Início (startsAt) *
+                  Início *
                 </Label>
                 <Input
                   id="assign-starts-at"
                   data-testid="input-assign-starts-at"
                   type="date"
+                  min={todayLocal()}
                   className="bg-slate-50"
                   {...assignForm.register('startsAt')}
                 />
@@ -668,7 +727,7 @@ export function UsersPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="assign-ends-at" className="text-xs font-semibold text-slate-700">
-                  Término (endsAt)
+                  Término
                 </Label>
                 <Input
                   id="assign-ends-at"
@@ -721,7 +780,7 @@ export function UsersPage() {
           }
         }}
         title="Desativar Usuário?"
-        description={`O usuário "${deactivateTarget?.name}" será marcado como inativo (active = false), preservando todo o histórico de solicitações e auditoria sem exclusão.`}
+        description={`O usuário "${deactivateTarget?.name}" será marcado como inativo, preservando todo o histórico de solicitações e auditoria sem exclusão.`}
         confirmLabel="Sim, Desativar Usuário"
         cancelLabel="Cancelar"
         variant="destructive"
@@ -748,7 +807,7 @@ export function UsersPage() {
           }
         }}
         title="Encerrar Mandato Institucional?"
-        description={`Você deseja encerrar a vigência do perfil "${endTenureTarget ? ROLE_LABELS[endTenureTarget.assignment.role] : ''}" para ${endTenureTarget?.user.name}? A data de término (endsAt) será registrada com a data de hoje.`}
+        description={`Você deseja encerrar a vigência do perfil "${endTenureTarget ? ROLE_LABELS[endTenureTarget.assignment.role] : ''}" para ${endTenureTarget?.user.name}? A data de término será registrada com a data de hoje.`}
         confirmLabel="Sim, Encerrar Mandato"
         cancelLabel="Cancelar"
         variant="destructive"
