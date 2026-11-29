@@ -71,6 +71,12 @@ type UserStatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 // começaria às 21h do dia anterior em Brasília.
 const todayLocal = () => new Date().toLocaleDateString('en-CA');
 
+// Rótulos dos perfis para o Select do Base UI exibir o nome, e não o valor cru.
+const ROLE_ITEMS = (Object.entries(ROLE_LABELS) as [Role, string][]).map(([value, label]) => ({
+  value,
+  label,
+}));
+
 export function UsersPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [assignTargetUser, setAssignTargetUser] = useState<User | null>(null);
@@ -550,13 +556,13 @@ export function UsersPage() {
                 name="role"
                 control={inviteForm.control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(val) => val && field.onChange(val as Role)}>
+                  <Select
+                    items={ROLE_ITEMS}
+                    value={field.value}
+                    onValueChange={(val) => val && field.onChange(val as Role)}
+                  >
                     <SelectTrigger data-testid="select-invite-role" className="w-full bg-slate-50">
-                      <SelectValue>
-                        {(val: string | null) =>
-                          val ? ROLE_LABELS[val as Role] ?? val : 'Selecione o papel'
-                        }
-                      </SelectValue>
+                      <SelectValue placeholder="Selecione o perfil" />
                     </SelectTrigger>
                     <SelectContent>
                       {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => {
@@ -654,13 +660,13 @@ export function UsersPage() {
                 name="role"
                 control={assignForm.control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={(val) => val && field.onChange(val as Role)}>
+                  <Select
+                    items={ROLE_ITEMS}
+                    value={field.value}
+                    onValueChange={(val) => val && field.onChange(val as Role)}
+                  >
                     <SelectTrigger data-testid="select-assign-role" className="w-full bg-slate-50">
-                      <SelectValue>
-                        {(val: string | null) =>
-                          val ? ROLE_LABELS[val as Role] ?? val : 'Selecione o papel'
-                        }
-                      </SelectValue>
+                      <SelectValue placeholder="Selecione o perfil" />
                     </SelectTrigger>
                     <SelectContent>
                       {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => (
