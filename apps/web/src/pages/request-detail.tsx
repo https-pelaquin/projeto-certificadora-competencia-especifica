@@ -130,7 +130,8 @@ export function RequestDetailPage() {
   const hasCancelAny = hasPermission('requests:cancelAny');
   const canCancel = !TERMINAL_STATUSES.has(request.status) && (isOwner || hasCancelAny);
   const requiresCancelJustification = hasCancelAny && !isOwner;
-  const hasActions = canRequestComplement || canOpenVoting || canProvision || canPay || canCancel;
+  const votingId = request.voting?.id;
+  const hasActions = Boolean(votingId) || canRequestComplement || canOpenVoting || canProvision || canPay || canCancel;
 
   return (
     <div className="space-y-5" data-testid="request-detail-page">
@@ -157,6 +158,7 @@ export function RequestDetailPage() {
       {hasActions && (
         <Card className="border-emerald-200 bg-emerald-50/40 shadow-xs">
           <CardContent className="flex flex-wrap gap-2">
+            {votingId && <Button variant="outline" onClick={() => navigate(`/deliberacoes/${votingId}`)}><Vote /> Ver votação</Button>}
             {canRequestComplement && <Button variant="outline" onClick={() => setComplementOpen(true)}><MessageSquareMore /> Solicitar complemento</Button>}
             {canOpenVoting && <Button onClick={() => setVotingOpen(true)} className="bg-[#164E3F] text-white hover:bg-[#0F382C]"><Vote /> Abrir votação</Button>}
             {canProvision && <Button onClick={() => setProvisionOpen(true)} className="bg-[#164E3F] text-white hover:bg-[#0F382C]"><WalletCards /> Provisionar</Button>}

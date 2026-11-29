@@ -45,6 +45,8 @@ export interface OperationalRequest {
     requestedBy: OperationalPerson;
     createdAt: string;
   }>;
+  /** Votação mais recente da solicitação (null se nunca foi a votação) */
+  voting?: { id: number; status: string } | null;
   timeline: Array<{
     at: string;
     action: string;
