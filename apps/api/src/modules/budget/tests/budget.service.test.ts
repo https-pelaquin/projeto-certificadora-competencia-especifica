@@ -64,10 +64,10 @@ it("audita o ajuste com o saldo de antes e o de depois", async () => {
     await adjustBudget(system, budget.id, { amount: D("300.00"), type: "ADJUSTMENT_OUT", justification });
 
     const log = await prisma.auditLog.findFirstOrThrow({ where: { action: "BUDGET_ADJUSTED", entityId: String(budget.id) } });
-    expect(log.before).toMatchObject({ total: "1000", available: "1000" });
+    expect(log.before).toMatchObject({ total: "1000.00", available: "1000.00" });
     expect(log.after).toMatchObject({
-        entry: { type: "ADJUSTMENT_OUT", amount: "300" },
-        balance: { total: "700", available: "700" },
+        entry: { type: "ADJUSTMENT_OUT", amount: "300.00" },
+        balance: { total: "700.00", available: "700.00" },
     });
 });
 
@@ -78,7 +78,7 @@ it("o 'antes' do segundo ajuste é o 'depois' do primeiro", async () => {
     await adjustBudget(system, budget.id, { amount: D("200.00"), type: "ADJUSTMENT_OUT", justification });
 
     const logs = await prisma.auditLog.findMany({ where: { action: "BUDGET_ADJUSTED", entityId: String(budget.id) }, orderBy: { id: "asc" } });
-    expect(logs[0].after).toMatchObject({ balance: { total: "1500" } });
-    expect(logs[1].before).toMatchObject({ total: "1500" });
-    expect(logs[1].after).toMatchObject({ balance: { total: "1300" } });
+    expect(logs[0].after).toMatchObject({ balance: { total: "1500.00" } });
+    expect(logs[1].before).toMatchObject({ total: "1500.00" });
+    expect(logs[1].after).toMatchObject({ balance: { total: "1300.00" } });
 });
