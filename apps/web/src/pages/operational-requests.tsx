@@ -13,6 +13,7 @@ import { REQUEST_STATUS_LABELS, type RequestStatus } from '@/types/request';
 
 const OPERATIONAL_STATUSES: RequestStatus[] = ['AWAITING_VOTING', 'AWAITING_COMPLEMENT', 'IN_VOTING', 'AWAITING_BALANCE', 'PROVISIONED', 'PAID', 'REJECTED', 'CANCELED'];
 const PAGE_SIZE = 10;
+const SEARCH_PAGE_SIZE = 100; // máximo aceito pela API
 
 function formatMoney(value: string) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value));
@@ -23,15 +24,18 @@ export function OperationalRequestsPage() {
   const [status, setStatus] = useState<RequestStatus>('AWAITING_VOTING');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const query = useOperationalRequests(status, page, PAGE_SIZE);
-  const totalPages = Math.max(1, Math.ceil((query.data?.total ?? 0) / PAGE_SIZE));
-  const items = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('pt-BR');
+  const term = search.trim().toLocaleLowerCase('pt-BR');
+  // A API não tem busca textual: com termo, traz o máximo de itens do status e filtra/pagina no cliente.
+  const query = useOperationalRequests(status, term ? 1 : page, term ? SEARCH_PAGE_SIZE : PAGE_SIZE);
+  const filtered = useMemo(() => {
     if (!term) return query.data?.items ?? [];
     return (query.data?.items ?? []).filter((item) =>
       item.description.toLocaleLowerCase('pt-BR').includes(term) || item.requester.name.toLocaleLowerCase('pt-BR').includes(term) || item.category.name.toLocaleLowerCase('pt-BR').includes(term) || String(item.id).includes(term),
     );
-  }, [query.data, search]);
+  }, [query.data, term]);
+  const totalPages = Math.max(1, Math.ceil((term ? filtered.length : query.data?.total ?? 0) / PAGE_SIZE));
+  const items = term ? filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : filtered;
+  const searchTruncated = Boolean(term && (query.data?.total ?? 0) > SEARCH_PAGE_SIZE);
 
   return (
     <div className="space-y-6" data-testid="operational-requests-page">
@@ -44,6 +48,7 @@ export function OperationalRequestsPage() {
           <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por ID, solicitante, categoria ou descrição..." className="pl-9" /></div>
           <Select items={REQUEST_STATUS_LABELS} value={status} onValueChange={(value) => { if (value) { setStatus(value as RequestStatus); setPage(1); } }}><SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent>{OPERATIONAL_STATUSES.map((value) => <SelectItem key={value} value={value}>{REQUEST_STATUS_LABELS[value]}</SelectItem>)}</SelectContent></Select>
         </div>
+        {searchTruncated && <p className="border-b border-slate-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">A busca considera as {SEARCH_PAGE_SIZE} solicitações mais recentes deste status.</p>}
         {query.isLoading ? <TableSkeleton rows={6} columns={7} /> : query.isError ? (
           <div className="p-10 text-center"><p className="font-semibold text-red-700">Não foi possível carregar as solicitações.</p><Button variant="outline" className="mt-3" onClick={() => query.refetch()}>Tentar novamente</Button></div>
         ) : items.length === 0 ? (
