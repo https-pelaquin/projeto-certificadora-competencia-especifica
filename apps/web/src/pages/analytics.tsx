@@ -34,6 +34,12 @@ const card = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm'
 const chartColors = ['#0f766e', '#d69b39', '#4e88c7', '#8b5ec7', '#65b2a0']
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: 5 }, (_, index) => currentYear - index)
+const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+// A API envia o mês como "2026-10"; exibido como "out/2026".
+const monthLabel = (value: string) => {
+  const [year, month] = value.split('-')
+  return `${monthNames[Number(month) - 1] ?? month}/${year}`
+}
 
 type ChartRow = { label: string; amount: number; suffix?: string }
 
@@ -338,7 +344,7 @@ export default function AnalyticsDashboard() {
             <HorizontalChart
               title="Pagamentos concluídos por mês"
               description="Valores realizados durante o exercício"
-              rows={data.byMonth.map((month) => ({ label: month.month, amount: amountNumber(month.paid) }))}
+              rows={data.byMonth.map((month) => ({ label: monthLabel(month.month), amount: amountNumber(month.paid) }))}
             />
             <HorizontalChart
               title="Solicitações por finalidade"
