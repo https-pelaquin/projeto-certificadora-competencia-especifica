@@ -118,8 +118,8 @@ export function UsersPage() {
   );
 
   const assignSchema = useMemo(
-    () => createAssignProfileSchema(hasActiveHead),
-    [hasActiveHead],
+    () => createAssignProfileSchema(currentActiveHead?.assignment ?? null),
+    [currentActiveHead],
   );
 
   const inviteForm = useForm<InviteUserFormData>({
@@ -663,20 +663,16 @@ export function UsersPage() {
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                      {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => {
-                        const isHeadDisabled = k === 'HEAD' && hasActiveHead;
-                        return (
-                          <SelectItem
-                            key={k}
-                            value={k}
-                            disabled={isHeadDisabled}
-                            data-testid={`select-assign-role-option-${k}`}
-                            className="text-xs"
-                          >
-                            {isHeadDisabled ? `${label} (Bloqueado: chefe vigente)` : label}
-                          </SelectItem>
-                        );
-                      })}
+                      {(Object.entries(ROLE_LABELS) as [Role, string][]).map(([k, label]) => (
+                        <SelectItem
+                          key={k}
+                          value={k}
+                          data-testid={`select-assign-role-option-${k}`}
+                          className="text-xs"
+                        >
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -692,10 +688,13 @@ export function UsersPage() {
                 >
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="text-xs text-amber-900">
-                    <p className="font-bold">Papel HEAD indisponível</p>
+                    <p className="font-bold">Chefia com mandato vigente</p>
                     <p className="mt-0.5 text-amber-800">
-                      Já existe chefe com mandato vigente ({currentActiveHead.user.name}). Encerre a vigência atual
-                      para liberar a atribuição de Chefia.
+                      {currentActiveHead.user.name} é o chefe atual
+                      {currentActiveHead.assignment.endsAt
+                        ? ` até ${formatDate(currentActiveHead.assignment.endsAt)}`
+                        : ', sem data de término'}
+                      . Para nomear o sucessor na Chefia, informe um início a partir do fim desse mandato.
                     </p>
                   </div>
                 </div>

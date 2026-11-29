@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatDate } from '@/lib/utils';
 import type { Role } from '@/types';
 
 const ROLES = [
@@ -21,15 +22,21 @@ const tenureFields = {
 function validateTenureRules(
   data: { role: Role; startsAt: string; endsAt?: string },
   ctx: z.RefinementCtx,
-  hasActiveHead: boolean,
+  currentHead: { endsAt: string | null } | null,
 ) {
-  if (hasActiveHead && data.role === 'HEAD') {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['role'],
-      message:
-        'Já existe outro Chefe de Departamento com mandato vigente ativo.',
-    });
+  // Só um chefe por período: o sucessor pode ser agendado para depois do fim do mandato vigente.
+  if (data.role === 'HEAD' && currentHead && data.startsAt) {
+    const currentEnd = currentHead.endsAt ? Date.parse(currentHead.endsAt) : null;
+    const start = Date.parse(`${data.startsAt}T00:00:00`);
+    if (currentEnd === null || start < currentEnd) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startsAt'],
+        message: currentHead.endsAt
+          ? `O mandato da chefia vigente termina em ${formatDate(currentHead.endsAt)}. O sucessor deve começar a partir do fim desse mandato.`
+          : 'A chefia vigente não tem data de término. Encerre o mandato atual antes de nomear outro chefe.',
+      });
+    }
   }
 
   // A API recusa início retroativo; YYYY-MM-DD no fuso local é comparável como texto.
@@ -76,12 +83,14 @@ export function createInviteUserSchema(hasActiveHead: boolean) {
     });
 }
 
-export function createAssignProfileSchema(hasActiveHead: boolean) {
+export function createAssignProfileSchema(
+  currentHead: { endsAt: string | null } | null,
+) {
   return z
     .object({
       ...tenureFields,
     })
-    .superRefine((data, ctx) => validateTenureRules(data, ctx, hasActiveHead));
+    .superRefine((data, ctx) => validateTenureRules(data, ctx, currentHead));
 }
 
 export type InviteUserFormData = z.infer<
