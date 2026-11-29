@@ -135,7 +135,7 @@ export function AdjustmentDialog({
               control={form.control}
               name="type"
               render={({ field }) => (
-                <Select value={field.value} onValueChange={(value) => value && field.onChange(value)}>
+                <Select items={{ ADJUSTMENT_IN: 'Entrada', ADJUSTMENT_OUT: 'Saída' }} value={field.value} onValueChange={(value) => value && field.onChange(value)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="ADJUSTMENT_IN">Entrada</SelectItem>

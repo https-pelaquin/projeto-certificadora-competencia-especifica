@@ -131,6 +131,7 @@ export function FinancePage() {
           </div>
           {budgetsQuery.isLoading ? <LoaderCircle className="animate-spin text-[#164E3F]" /> : (
             <Select
+              items={(budgetsQuery.data ?? []).map((budget) => ({ value: budget.id.toString(), label: budget.year }))}
               value={selectedBudgetId?.toString() ?? ''}
               onValueChange={(value) => {
                 if (!value) return;

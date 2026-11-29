@@ -42,7 +42,7 @@ export function OperationalRequestsPage() {
       <Card className="gap-0 overflow-hidden rounded-2xl border-slate-200 bg-white py-0 shadow-xs">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row">
           <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Buscar por ID, solicitante, categoria ou descrição..." className="pl-9" /></div>
-          <Select value={status} onValueChange={(value) => { if (value) { setStatus(value as RequestStatus); setPage(1); } }}><SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent>{OPERATIONAL_STATUSES.map((value) => <SelectItem key={value} value={value}>{REQUEST_STATUS_LABELS[value]}</SelectItem>)}</SelectContent></Select>
+          <Select items={REQUEST_STATUS_LABELS} value={status} onValueChange={(value) => { if (value) { setStatus(value as RequestStatus); setPage(1); } }}><SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger><SelectContent>{OPERATIONAL_STATUSES.map((value) => <SelectItem key={value} value={value}>{REQUEST_STATUS_LABELS[value]}</SelectItem>)}</SelectContent></Select>
         </div>
         {query.isLoading ? <TableSkeleton rows={6} columns={7} /> : query.isError ? (
           <div className="p-10 text-center"><p className="font-semibold text-red-700">Não foi possível carregar as solicitações.</p><Button variant="outline" className="mt-3" onClick={() => query.refetch()}>Tentar novamente</Button></div>
