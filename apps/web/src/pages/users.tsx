@@ -60,6 +60,7 @@ import {
   type AssignProfileFormData,
   type InviteUserFormData,
 } from '@/schemas';
+import { useAuth } from '@/hooks/use-auth';
 import { isTenureActive } from '@/lib/auth-rules';
 import { formatDate } from '@/lib/utils';
 import { ROLE_LABELS, type Role, type RoleAssignment, type User } from '@/types';
@@ -77,6 +78,7 @@ export function UsersPage() {
     assignment: RoleAssignment;
   } | null>(null);
 
+  const { user: authUser } = useAuth();
   const { data: usersResponse, isLoading, isError } = useUsers();
   const inviteMutation = useInviteUser();
   const assignProfileMutation = useAssignProfile();
@@ -85,6 +87,10 @@ export function UsersPage() {
   const resendInviteMutation = useResendInvite();
 
   const users = useMemo(() => usersResponse ?? [], [usersResponse]);
+
+  // A API recusa desativar a si mesmo e encerrar a própria chefia sem data futura
+  // (o diálogo de encerramento não tem campo de data).
+  const isSelf = (target: User) => String(target.id) === authUser?.id;
 
   // Chefe de departamento com mandato vigente ativo (active === true e vigência dentro da janela)
   const currentActiveHead = useMemo(() => {
@@ -416,7 +422,12 @@ export function UsersPage() {
 
                         {user.active &&
                           user.roleAssignments
-                            .filter((p) => isTenureActive(p) && p.role !== 'PROFESSOR')
+                            .filter(
+                              (p) =>
+                                isTenureActive(p) &&
+                                p.role !== 'PROFESSOR' &&
+                                !(isSelf(user) && p.role === 'HEAD'),
+                            )
                             .map((p) => (
                               <Button
                                 key={p.id}
@@ -447,7 +458,7 @@ export function UsersPage() {
                           </Button>
                         )}
 
-                        {user.active ? (
+                        {isSelf(user) ? null : user.active ? (
                           <Button
                             variant="ghost"
                             size="sm"
