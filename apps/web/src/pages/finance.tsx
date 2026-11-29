@@ -189,7 +189,16 @@ export function FinancePage() {
                     return (
                       <TableRow key={entry.id}>
                         <TableCell><div className="flex items-center gap-2">{outgoing ? <ArrowUpRight className="h-4 w-4 text-red-500" /> : <ArrowDownLeft className="h-4 w-4 text-emerald-600" />}<span className="text-xs font-semibold">{ledgerLabels[entry.type]}</span></div></TableCell>
-                        <TableCell className="max-w-52 text-xs text-slate-600"><p className="truncate">{entry.justification ?? (entry.requestId ? `Solicitação #${entry.requestId}` : 'Sem justificativa')}</p></TableCell>
+                        <TableCell className="max-w-52 text-xs text-slate-600">
+                          {entry.requestId ? (
+                            <>
+                              <p className="font-semibold text-slate-700">Solicitação #{entry.requestId}</p>
+                              {entry.justification && <p className="truncate text-[11px] text-slate-400" title={entry.justification}>{entry.justification}</p>}
+                            </>
+                          ) : (
+                            <p className="truncate" title={entry.justification ?? undefined}>{entry.justification ?? 'Sem justificativa'}</p>
+                          )}
+                        </TableCell>
                         <TableCell className="text-xs">{entry.createdBy?.name ?? 'Sistema'}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-slate-500">{formatDateTime(entry.createdAt)}</TableCell>
                         <TableCell className={`text-right text-xs font-bold tabular-nums ${outgoing ? 'text-red-600' : 'text-emerald-700'}`}>{outgoing ? '-' : '+'}{formatMoney(entry.amount)}</TableCell>
