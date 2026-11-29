@@ -10,9 +10,12 @@ import {
 import { CardSkeleton } from '@/components/shared';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type { FinancialSummary, Request } from '@/types';
+import type { MyApprovalLimit } from '@/features/requests/api';
 
 interface RequestsOverviewCardsProps {
   summary?: FinancialSummary;
+  /** Limite vigente do solicitante; sem ele, os campos de limite ficam em "—" */
+  limit?: MyApprovalLimit | null;
   requests: Request[];
   total?: number;
   isLoading: boolean;
@@ -49,23 +52,32 @@ function computeSummaryFromRequests(
         'AWAITING_BALANCE',
       ].includes(r.status),
     ).length,
-    rejectedRequests: requests.filter(
-      (r) => r.status === 'REJECTED' || r.status === 'CANCELED',
-    ).length,
+    // Canceladas não são indeferimento: ficam fora deste contador.
+    rejectedRequests: requests.filter((r) => r.status === 'REJECTED').length,
   };
 }
 
 export function RequestsOverviewCards({
   summary,
+  limit,
   requests,
   total,
   isLoading,
   isError,
 }: RequestsOverviewCardsProps) {
-  const resolvedSummary = useMemo(
-    () => summary ?? computeSummaryFromRequests(requests, total),
-    [summary, requests, total],
-  );
+  const resolvedSummary = useMemo(() => {
+    const base = summary ?? computeSummaryFromRequests(requests, total);
+    if (!limit) return base;
+    // Valores do limite vêm da API (mesmo cálculo da aprovação automática); Number só para exibir.
+    return {
+      ...base,
+      accumulatedLimit: Number(limit.limit),
+      usedAmount: Number(limit.accumulated),
+      availableAmount: Number(limit.remaining),
+      periodStart: limit.periodStart,
+      periodEnd: limit.periodEnd,
+    };
+  }, [summary, limit, requests, total]);
 
   const categoryStats = useMemo(() => {
     const grouped = new Map<number, { id: number; name: string; count: number }>();
@@ -121,7 +133,7 @@ export function RequestsOverviewCards({
             </div>
           </div>
           <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-emerald-50 text-[#164E3F] border border-emerald-200/60">
-            Orçamento UTFPR
+            {limit ? `Janela de ${limit.periodMonths} meses` : 'Sem limite vigente'}
           </span>
         </CardHeader>
         <CardContent className="pt-4">
@@ -142,7 +154,7 @@ export function RequestsOverviewCards({
             </div>
             <div>
               <span className="text-[11px] text-slate-500 font-medium">
-                Utilizado
+                Acumulado no período
               </span>
               <p
                 data-testid="summary-limit-used"
@@ -176,7 +188,7 @@ export function RequestsOverviewCards({
                 {resolvedSummary.totalRequests}
               </p>
               <span className="text-[10px] text-emerald-600 font-medium">
-                +100% total
+                No exercício
               </span>
             </div>
             <div className="p-2 rounded-xl bg-emerald-50/60 hover:bg-emerald-50 transition-colors">

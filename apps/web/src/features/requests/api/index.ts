@@ -1,4 +1,4 @@
-export { requestsQueryKeys, useRequests } from './use-requests';
+export { requestsQueryKeys, useMyApprovalLimit, useRequests } from './use-requests';
 export {
   useCreateRequest,
   useUpdateRequest,
@@ -7,6 +7,8 @@ export {
 } from './use-request-mutations';
 export {
   fetchRequests,
+  fetchMyApprovalLimit,
+  type MyApprovalLimit,
   createRequest,
   updateRequest,
   cancelRequest,

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { StatusBadge, TableSkeleton } from '@/components/shared';
 import { RequestsOverviewCards } from '@/features/requests/components/requests-overview-cards';
-import { useRequests } from '@/features/requests/api';
+import { useMyApprovalLimit, useRequests } from '@/features/requests/api';
 import { RequestModal } from '@/features/solicitations/request-modal';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useAuth } from '@/hooks/use-auth';
@@ -24,6 +24,7 @@ export function OverviewPage() {
   const { data: requestsResponse, isLoading, isError } = useRequests(
     user ? Number(user.id) : undefined,
   );
+  const { data: myLimit } = useMyApprovalLimit();
 
   const allRequests = useMemo(
     () => requestsResponse?.items ?? [],
@@ -67,6 +68,7 @@ export function OverviewPage() {
 
       {/* Cards de Limite Acumulado e Distribuição */}
       <RequestsOverviewCards
+        limit={myLimit}
         requests={allRequests}
         total={requestsResponse?.total}
         isLoading={isLoading}

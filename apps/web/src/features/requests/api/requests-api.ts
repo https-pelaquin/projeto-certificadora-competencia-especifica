@@ -18,6 +18,20 @@ export function fetchRequests(requesterId: number): Promise<RequestsListResponse
   );
 }
 
+/** Limite vigente do próprio solicitante: acumulado na janela móvel e saldo restante (null sem limite). */
+export interface MyApprovalLimit {
+  limit: string;
+  periodMonths: number;
+  periodStart: string;
+  periodEnd: string;
+  accumulated: string;
+  remaining: string;
+}
+
+export function fetchMyApprovalLimit(): Promise<MyApprovalLimit | null> {
+  return apiClient.get<MyApprovalLimit | null>('/api/approval-limits/me');
+}
+
 /** Cria uma nova solicitação financeira (`POST /api/requests`) */
 export function createRequest(
   payload: CreateRequestPayload,
