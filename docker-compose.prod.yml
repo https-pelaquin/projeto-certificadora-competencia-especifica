@@ -1,0 +1,37 @@
+# Servidor público. Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Só o Caddy (web) fica exposto; banco, Mailpit e API ficam na rede interna do Docker
+# (portas publicadas pelo Docker passam por cima do UFW).
+services:
+  db:
+    ports: !reset []
+
+  mailpit:
+    # Interface só pelo túnel SSH: ssh -L 8025:localhost:8025 root@<ip>
+    ports: !override ["127.0.0.1:8025:8025"]
+
+  api:
+    environment:
+      NODE_ENV: production
+    command: sh -c "pnpm db:migrate && pnpm start"
+    ports: !reset []
+    volumes: !reset []
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: dacom-web
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?defina SITE_ADDRESS no .env da raiz}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - api
+
+volumes:
+  caddy_data:

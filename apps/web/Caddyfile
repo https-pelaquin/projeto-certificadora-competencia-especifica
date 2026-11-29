@@ -1,0 +1,19 @@
+# SITE_ADDRESS vem do .env da raiz (ex.: 203-0-113-10.sslip.io). Com um domínio, o Caddy emite o
+# certificado Let's Encrypt sozinho.
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# Sistema interno: fora dos buscadores. Vale para tudo, inclusive /api e o PDF.
+	header X-Robots-Tag "noindex, nofollow, noarchive"
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# SPA: rotas do React Router caem no index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
