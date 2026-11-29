@@ -142,6 +142,13 @@ describe("perfis com vigência", () => {
             .rejects.toThrow(/RoleAssignment_single_head/);
     });
 
+    it("início retroativo responde 422", async () => {
+        const { agent } = await headAgent();
+        const prof = await createUser();
+        const res = await agent.post(`/api/users/${prof.id}/roles`).send({ role: "FINANCIAL_ADMIN", startsAt: "2020-01-01T00:00:00Z" });
+        expect(res.status).toBe(422);
+    });
+
     it("fim antes do início responde 422", async () => {
         const { agent } = await headAgent();
         const prof = await createUser();

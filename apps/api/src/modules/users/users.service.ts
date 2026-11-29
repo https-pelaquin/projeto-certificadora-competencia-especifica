@@ -1,6 +1,6 @@
 import { Prisma, type Role } from "../../../generated/prisma/client";
 import { actorUserId, type Actor } from "../../shared/actor";
-import { addMonths } from "../../shared/dates";
+import { addMonths, startOfDayBrasilia } from "../../shared/dates";
 import { BusinessRuleError, ConflictError, NotFoundError } from "../../shared/errors";
 import { prisma, type Db } from "../../shared/prisma";
 import * as audit from "../audit/audit.service";
@@ -168,6 +168,10 @@ async function createAssignment(db: Db, actor: Actor, userId: number, data: { ro
 }
 
 export async function assignRole(actor: Actor, userId: number, data: { role: Role; startsAt?: Date; endsAt?: Date }, now = new Date()) {
+    // Início retroativo reescreveria o histórico (ex.: quem era o chefe vigente numa votação passada).
+    if (data.startsAt && data.startsAt < startOfDayBrasilia(now)) {
+        throw new BusinessRuleError("O início da vigência não pode ser anterior a hoje");
+    }
     await prisma.$transaction(async (tx) => {
         const user = await usersRepository.findById(tx, userId);
         if (!user) {
