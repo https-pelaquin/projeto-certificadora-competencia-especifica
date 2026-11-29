@@ -54,6 +54,7 @@ const operations: Operation[] = [
     { method: "post", path: "/api/budgets/:id/adjustments", tag: "Orçamento", summary: "Ajustar o orçamento (entrada ou saída) com justificativa", permission: "budget:manage", body: budgetSchemas.adjustBody, responses: { 201: "Saldo atualizado", 404: "Não encontrado", 422: "Saída maior que o disponível" } },
     { method: "get", path: "/api/budgets/:id/ledger", tag: "Orçamento", summary: "Histórico de lançamentos do orçamento", permission: "budget:read", query: budgetSchemas.ledgerQuery, responses: { 200: "Página de lançamentos", 404: "Não encontrado" } },
 
+    { method: "get", path: "/api/approval-limits/me", tag: "Orçamento", summary: "Limite vigente, acumulado na janela e saldo restante do próprio solicitante (null sem limite)", permission: "requests:create", responses: { 200: "Resumo ou null" } },
     { method: "get", path: "/api/approval-limits", tag: "Orçamento", summary: "Listar limites de aprovação (o mais recente primeiro)", permission: "budget:read", responses: { 200: "Lista" } },
     { method: "post", path: "/api/approval-limits", tag: "Orçamento", summary: "Cadastrar limite de aprovação; encerra o anterior", permission: "limits:manage", body: budgetSchemas.createLimitBody, responses: { 201: "Limite criado", 422: "Início anterior ao último limite" } },
 

@@ -62,6 +62,16 @@ export async function ledger(req: Request, res: Response) {
     });
 }
 
+export async function myLimit(req: Request, res: Response) {
+    const summary = await approvalLimitService.summaryForRequester(req.user!.id);
+    res.json(summary && {
+        ...summary,
+        limit: moneyOut(summary.limit),
+        accumulated: moneyOut(summary.accumulated),
+        remaining: moneyOut(summary.remaining),
+    });
+}
+
 export async function listLimits(_req: Request, res: Response) {
     res.json((await approvalLimitService.listLimits()).map(limitOut));
 }

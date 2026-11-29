@@ -249,6 +249,7 @@ Fluxo e regras:
 | `GET /api/budgets/:id/ledger` | `budget:read` | Histórico de lançamentos, do mais recente ao mais antigo, com `page`/`pageSize` |
 | `GET /api/approval-limits` | `budget:read` | Limites, o de início mais recente primeiro |
 | `POST /api/approval-limits` | `limits:manage` | `{ amount, periodMonths, validFrom? }`: cadastra e encerra o anterior |
+| `GET /api/approval-limits/me` | `requests:create` | `{ limit, periodMonths, periodStart, periodEnd, accumulated, remaining }` do próprio solicitante; `null` sem limite vigente |
 
 Regras:
 
